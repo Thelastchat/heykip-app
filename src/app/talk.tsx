@@ -23,7 +23,8 @@ import { Glass } from '@/components/glow/Glass';
 import { GlowBackground } from '@/components/glow/GlowBackground';
 import { RiseIn, Squish } from '@/components/glow/motion';
 import { useAuth } from '@/lib/auth';
-import { t } from '@/lib/i18n';
+import { getLang, inLang, t } from '@/lib/i18n';
+import { saidIn } from '@/lib/saidIn';
 import { CATEGORY } from '@/lib/budget';
 import { budgetKey, monthNumbers, useHome } from '@/lib/home';
 import { kipKnows } from '@/lib/kipknows';
@@ -331,7 +332,7 @@ export default function Talk() {
   }
 
   /** Look back through everything they logged (and every bill they ticked paid) for what Kip says to look for. */
-  async function lookUp(q: FindQuery): Promise<{ rows: FoundRow[]; from: string; answer: string }> {
+  async function lookUp(q: FindQuery, said: string): Promise<{ rows: FoundRow[]; from: string; answer: string }> {
     const { from, to } = findRange(q);
     const start = new Date(`${from}T00:00:00`).toISOString();
     const end = new Date(new Date(`${to}T00:00:00`).getTime() + 86_400_000).toISOString();
@@ -350,7 +351,9 @@ export default function Talk() {
     const rows = (error ? null : data) ?? tx;
     const types = Object.fromEntries((month?.bills.items ?? []).map((b) => [`item:${b.name}`, typeOf(b)]));
     const found = findRows(rows as never, month?.paidLog ?? [], q, types);
-    return { rows: found, from, answer: findAnswer(found, q) };
+    // In the language they asked in (a Thai question gets a Thai answer even with the app in English).
+    const answerIn = saidIn(said, getLang()) === 'Thai' ? 'th' : 'en';
+    return { rows: found, from, answer: inLang(answerIn, () => findAnswer(found, q)) };
   }
 
   /** Send to Kip. Resolves with what Kip said back (for talking out loud: with his voice), or null if nothing was sent. */
@@ -405,7 +408,7 @@ export default function Talk() {
       // "When did I pay…": the app searches and Kip's line becomes the answer from the real rows. (Out loud, the
       // answer is spoken fresh — the server only had "let me look".)
       if (reply.kind === 'find' && reply.find) {
-        const f = await lookUp(reply.find);
+        const f = await lookUp(reply.find, msg);
         update(id, { reply: { ...reply, reply: f.answer }, found: { rows: f.rows, from: f.from } });
         setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 120);
         return { text: f.answer };

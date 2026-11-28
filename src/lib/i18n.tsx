@@ -24,6 +24,20 @@ export function t(en: string, vars?: Record<string, string | number>): string {
   return fill(current === 'th' ? (TH[en] ?? en) : en, vars);
 }
 
+/**
+ * Runs `fn` with sentences and dates in `lang`, then puts the app's language back — for a line Kip says in the
+ * language they asked in, whatever the app is set to. `fn` must finish right away (no awaiting inside).
+ */
+export function inLang<T>(lang: Lang, fn: () => T): T {
+  const was = current;
+  current = lang;
+  try {
+    return fn();
+  } finally {
+    current = was;
+  }
+}
+
 /** Translate a sentence with **bold** parts, rendered by `bold`. */
 export function rich(en: string, vars: Record<string, string | number> | undefined, bold: (s: string, i: number) => ReactNode): ReactNode[] {
   return t(en, vars)

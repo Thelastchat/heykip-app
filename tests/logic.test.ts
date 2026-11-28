@@ -29,6 +29,9 @@ import { needsRenew } from '../src/lib/bankTransfer';
 import { syncPlusBill } from '../src/lib/plusBill';
 import { PLUS_BILL } from '../src/lib/subscriptions';
 import { findAnswer, findRange, findRows, findWords } from '../src/lib/find';
+import { saidIn } from '../src/lib/saidIn';
+import { saidIn as kipSaidIn } from '../supabase/functions/kip/brain';
+import { getLang, inLang } from '../src/lib/i18n';
 import { withPaidLog } from '../src/lib/budget';
 import { living, livingTotal } from '../src/lib/brain';
 import { KIP_MOODS, startSim, stepKip } from '../src/components/kip/motion';
@@ -1447,8 +1450,38 @@ for (let n = 0; n < 2000; n++) {
   check('Find: a range they said is used (and never runs past today)', wide.length === 4 && findRange({ words: [], from: '2026-01-01', to: '2027-03-01' }, now).to === '2026-11-28', () => wide.length);
   const none = findRows(tx, [], { words: ['Netflix'] }, {}, now);
   check('Find: nothing found says so and offers to log it — never a made-up date', none.length === 0 && /couldn’t find/.test(findAnswer(none, { words: ['Netflix'] }, now)), () => findAnswer(none, { words: ['Netflix'] }, now));
+  // The answer comes back in the language they asked in, and the app's language is put back after.
+  const before = getLang();
+  const thAns = inLang('th', () => findAnswer(rows, q, now));
+  check('Find: asked in Thai, answered in Thai (whatever the app is set to)', /[\u0E00-\u0E7F]/.test(thAns) && /฿399/.test(thAns) && getLang() === before, () => thAns);
   const money = findRows(tx, [], { words: ['เงินเดือน', 'starbucks'] }, {}, now);
   check('Find: money in and money out never add up into one total', !/18,145/.test(findAnswer(money, { words: [] }, now)), () => findAnswer(money, { words: [] }, now));
+
+  // Which language they wrote in (28 Nov: Kip sometimes answered in the other language).
+  const said: [string, 'Thai' | 'English', string?][] = [
+    ['How much did I spend on ข้าวมันไก่', 'English'],
+    ['What did I spend on ค่าข้าวแมว this month?', 'English'],
+    ['Spent 60 on ข้าว', 'English'],
+    ['Can I buy ชานมไข่มุก today?', 'English'],
+    ['อยาก save more for my trip', 'English'],
+    ['How much can I spend today?', 'English'],
+    ['Starbucks 150', 'English', 'th'],
+    ['ข้าวมันไก่ 60', 'Thai'],
+    ['Kip ช่วยดู Netflix หน่อย', 'Thai'],
+    ['จ่าย AIS กับ True Move H เดือนนี้เท่าไหร่', 'Thai'],
+    ['ซื้อ iPhone 17 Pro Max ไหวไหม', 'Thai'],
+    ['ผ่อน MacBook Air', 'Thai'],
+    ['วันนี้ spend ไปเท่าไหร่', 'Thai'],
+    ['I paid ค่าไฟ แล้ว', 'Thai'],
+    ['เหลือใช้วันนี้เท่าไหร่', 'Thai'],
+    ['60', 'Thai', 'th'],
+    ['60', 'English', 'en'],
+    ['Kip', 'Thai', 'th'],
+  ];
+  for (const [s, want, app] of said) {
+    check('Language: the one most of the sentence is in', saidIn(s, app) === want, () => [s, saidIn(s, app)]);
+    check('Language: the app and Kip on the server agree', saidIn(s, app) === kipSaidIn(s, app), () => s);
+  }
 
   // Bills ticked paid are remembered with the day, so Kip can answer from them too.
   for (let k = 0; k < 300; k++) {

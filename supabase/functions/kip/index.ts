@@ -4,8 +4,8 @@
 // It remembers the conversation (the last few turns, sent by the app). Plus only. The thinking itself is in brain.ts.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
-import { think } from './brain.ts';
-import { hasVoice, langOf, speak, warmVoice } from './tts.ts';
+import { saidIn, think } from './brain.ts';
+import { hasVoice, speak, warmVoice } from './tts.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -51,7 +51,8 @@ Deno.serve(async (req) => {
       const gate = await voiceGate;
       const g = String(gate.data ?? '');
       if (gate.error || !g.startsWith('ok')) return { said: g === 'limit' ? 'limit' : 'off' };
-      const audio = await speak(reply, langOf(reply)).catch(() => null);
+      // The voice for the language most of the reply is in (an English reply naming ข้าวมันไก่ stays English).
+      const audio = await speak(reply, saidIn(reply) === 'Thai' ? 'th-TH' : 'en-US').catch(() => null);
       return audio ? { audio, left: Number(g.split(':')[1] ?? 0) } : { said: 'off' };
     })();
     // How many Kip messages are left today (Thai time), so the app can say so near the end — never a surprise.
