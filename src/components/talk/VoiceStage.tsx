@@ -3,7 +3,7 @@
 // your voice + your words appearing. Kip thinking = three dots. Kip's turn =
 // black sound bars + his words as a caption. One big button does the obvious thing for that moment (send now · cut
 // in), the keyboard goes back to typing, and ไทย/EN switches the language Kip listens in.
-import { ArrowUp, HandPalm, Keyboard } from 'phosphor-react-native';
+import { ArrowUp, HandPalm, Keyboard, Translate } from 'phosphor-react-native';
 import { useEffect, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
@@ -60,6 +60,18 @@ export function VoiceStage({
           {phase === 'speaking' && <Bars />}
           <Text style={styles.turn}>{label}</Text>
         </View>
+
+        {/* Which language the phone is listening for, right where they look (28 Nov: speaking English while it
+            listened in Thai turned their words into Thai ones, and Kip answered in Thai). Tap to switch. */}
+        {phase === 'listening' && (
+          <Pressable onPress={onLang} style={styles.hears} accessibilityRole="button" accessibilityLabel={th ? t('Listening in Thai. Switch to English') : t('Listening in English. Switch to Thai')}>
+            <Translate size={15} color={colors.muted} weight="bold" />
+            <Text style={styles.hearsText}>
+              {th ? t('Listening in Thai') : t('Listening in English')}
+              <Text style={styles.hearsSwitch}>{'  ·  '}{th ? t('Switch to English') : t('Switch to Thai')}</Text>
+            </Text>
+          </Pressable>
+        )}
 
         <View style={styles.caption}>
           {phase === 'listening' ? (
@@ -166,6 +178,9 @@ const styles = themed(() =>
     turnRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, height: 32 },
     turnDot: { width: 12, height: 12, borderRadius: 6 },
     turn: { fontFamily: fonts.medium, fontSize: 22, lineHeight: 30, letterSpacing: -0.4, color: colors.ink },
+    hears: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 16, marginTop: 8, backgroundColor: inkA(0.06) },
+    hearsText: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.ink },
+    hearsSwitch: { fontFamily: fonts.regular, color: colors.muted },
     caption: { minHeight: 64, marginTop: 12, alignSelf: 'stretch', alignItems: 'center' },
     words: { fontFamily: fonts.regular, fontSize: 19, lineHeight: 28, color: colors.ink, textAlign: 'center' },
     quiet: { color: colors.muted },

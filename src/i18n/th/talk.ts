@@ -100,6 +100,12 @@ const th: Record<string, string> = {
   // ---- Talking with Kip out loud (app/talk.tsx) ----
   Listening: 'กำลังฟัง',
   'Switch language': 'เปลี่ยนภาษา',
+  'Listening in Thai': 'ฟังภาษาไทยอยู่',
+  'Listening in English': 'ฟังภาษาอังกฤษอยู่',
+  'Switch to English': 'เปลี่ยนเป็นอังกฤษ',
+  'Switch to Thai': 'เปลี่ยนเป็นไทย',
+  'Listening in Thai. Switch to English': 'ฟังภาษาไทยอยู่ แตะเพื่อเปลี่ยนเป็นอังกฤษ',
+  'Listening in English. Switch to Thai': 'ฟังภาษาอังกฤษอยู่ แตะเพื่อเปลี่ยนเป็นไทย',
   'One moment…': 'แป๊บนึงนะ…',
   'Kip is talking': 'Kip กำลังพูด',
   'Kip’s voice is resting till midnight — he’ll answer in text.': 'เสียงของ Kip พักถึงเที่ยงคืนนะ ตอนนี้ขอตอบเป็นข้อความก่อน',
