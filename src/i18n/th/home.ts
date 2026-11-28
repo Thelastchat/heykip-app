@@ -487,6 +487,7 @@ const th: Record<string, string> = {
   'Tap a bill to open it, slide to mark it paid, or Edit to change it. Kip reminds you the day before it’s due.': 'แตะบิลเพื่อเปิด เลื่อนเพื่อบอกว่าจ่ายแล้ว หรือกดแก้ไขเพื่อเปลี่ยน Kip เตือนก่อนครบกำหนด 1 วัน',
   'Notifications are off for HeyKip in iPhone Settings.': 'การแจ้งเตือนของ HeyKip ปิดอยู่ในการตั้งค่า iPhone',
   'Open Settings': 'เปิดการตั้งค่า',
+  'Over budget': 'เกินงบ',
 };
 
 export default th;

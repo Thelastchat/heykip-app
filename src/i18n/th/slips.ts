@@ -99,6 +99,10 @@ const th: Record<string, string> = {
   'Try again in a moment': 'ลองใหม่อีกสักครู่นะ',
   'Choose albums': 'เลือกอัลบั้ม',
   'Look again': 'ดูอีกครั้ง',
+  // ---- See a slip big (28 Nov) ----
+  'See the slip bigger': 'ดูสลิปใหญ่ขึ้น',
+  'Pinch to zoom': 'ใช้สองนิ้วซูมได้',
+  'The slip': 'รูปสลิป',
 };
 
 export default th;

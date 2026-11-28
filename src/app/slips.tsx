@@ -3,7 +3,7 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { CaretDown, Check, Minus, Plus } from 'phosphor-react-native';
+import { CaretDown, Check, MagnifyingGlassPlus, Minus, Plus } from 'phosphor-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
@@ -19,6 +19,7 @@ import { GlowBackground } from '@/components/glow/GlowBackground';
 import { RiseIn, Squish } from '@/components/glow/motion';
 import { useAiConsent } from '@/components/AiConsent';
 import { CatchUpSheet } from '@/components/CatchUpSheet';
+import { SlipViewer } from '@/components/slips/SlipViewer';
 import { MoneyInSheet } from '@/components/MoneyInSheet';
 import type { MoneyIn } from '@/lib/moneyin';
 import { Sheet } from '@/components/profile/Sheet';
@@ -67,6 +68,9 @@ export default function Slips() {
   const [problem, setProblem] = useState<string | null>(null);
   const [ids, setIds] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<string | null>(null);
+  // The slip shown big (tap its picture).
+  const [viewing, setViewing] = useState<string | null>(null);
+  const viewed = slips.find((x) => x.id === viewing);
   const [busy, setBusy] = useState(false);
   const [moneyIn, setMoneyIn] = useState<MoneyIn[] | null>(null);
   const [catchUp, setCatchUp] = useState<{ rows: CatchRow[]; month: MonthBudget; next: MoneyIn[] } | null>(null);
@@ -329,6 +333,7 @@ export default function Slips() {
               <RiseIn key={s.id} delay={80 + i * 60}>
                 <Row
                   slip={s}
+                  onView={() => setViewing(s.id)}
                   onCategory={() => setEditing(s.id)}
                   match={s.already ? undefined : matches.get(s.id)}
                   on={ticked(s.id)}
@@ -377,6 +382,12 @@ export default function Slips() {
       )}
 
       {ai.sheet}
+      <SlipViewer
+        uri={viewed?.uri ?? null}
+        title={viewed && viewed.state === 'done' ? (viewed.money === 'in' ? t('From {name}', { name: viewed.name || t('someone') }) : viewed.name || t('Transfer')) : undefined}
+        detail={viewed && viewed.state === 'done' ? `${viewed.money === 'in' ? '+' : ''}${baht(viewed.amount)} · ${whenText(viewed.at)}` : undefined}
+        onClose={() => setViewing(null)}
+      />
       {catchUp && goals[0] && (
         <CatchUpSheet
           rows={catchUp.rows}
@@ -481,12 +492,26 @@ function Thumb({ slip }: { slip: Slip }) {
   );
 }
 
-function Row({ slip, onCategory, match, on, onTick, impact }: { slip: Slip; onCategory: () => void; match?: BillMatch; on?: boolean; onTick?: () => void; impact?: string }) {
+/** The slip's own picture, small: tap it to see it big (SlipViewer). */
+function Mini({ slip, onView }: { slip: Slip; onView?: () => void }) {
+  return (
+    <Pressable onPress={onView} disabled={!onView} hitSlop={6} accessibilityRole="imagebutton" accessibilityLabel={t('See the slip bigger')}>
+      <Image source={{ uri: slip.uri }} style={styles.mini} contentFit="cover" />
+      {onView && (
+        <View style={styles.zoom}>
+          <MagnifyingGlassPlus size={11} color={colors.paper} weight="bold" />
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+function Row({ slip, onView, onCategory, match, on, onTick, impact }: { slip: Slip; onView?: () => void; onCategory: () => void; match?: BillMatch; on?: boolean; onTick?: () => void; impact?: string }) {
   const isIn = slip.money === 'in';
   if (slip.state !== 'done')
     return (
       <Glass radius={22} innerStyle={[styles.row, { opacity: 0.6 }]}>
-        <Image source={{ uri: slip.uri }} style={styles.mini} contentFit="cover" />
+        <Mini slip={slip} onView={onView} />
         <View style={{ flex: 1 }}>
           <Text style={styles.name}>{slip.state === 'notslip' ? t('Not a slip') : t('Couldn’t read this one')}</Text>
           <Text style={styles.small}>{t('Skipped')}</Text>
@@ -496,7 +521,7 @@ function Row({ slip, onCategory, match, on, onTick, impact }: { slip: Slip; onCa
   return (
     <Glass radius={22} innerStyle={slip.already && { opacity: 0.55 }}>
       <View style={styles.row}>
-        <Image source={{ uri: slip.uri }} style={styles.mini} contentFit="cover" />
+        <Mini slip={slip} onView={onView} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.name} numberOfLines={1}>
             {isIn ? t('From {name}', { name: slip.name || t('someone') }) : slip.name || t('Transfer')}
@@ -583,6 +608,7 @@ const styles = themed(() =>
     billTick: { width: 26, height: 26, borderRadius: 9, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
     billTickOn: { backgroundColor: colors.lime, borderColor: colors.onAccent },
     mini: { width: 44, height: 60, borderRadius: 8, borderWidth: 1, borderColor: inkA(0.08), backgroundColor: colors.paper },
+    zoom: { position: 'absolute', right: -4, bottom: -4, width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(17,17,17,0.72)', alignItems: 'center', justifyContent: 'center' },
     name: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
     amt: { fontFamily: fonts.medium, fontSize: 16, color: colors.ink, fontVariant: ['tabular-nums'] },
     struck: { textDecorationLine: 'line-through', color: colors.muted },
