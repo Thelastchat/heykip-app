@@ -324,7 +324,7 @@ export default function Add() {
       .single();
     setBusy(false);
     if (e) return setError(t('Couldn’t save: {msg}', { msg: e.message }));
-    loggedToday();
+    loggedToday('manual');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     // Money in: give it a job first (usual pay moves the saving; extra picks goal, safety net or spending).
     if (kind === 'income' && row) return setMoneyIn([{ id: row.id as string, amount, category: cat.key, note: note.trim() || null }]);

@@ -90,6 +90,15 @@ export default function Privacy() {
     refreshProfile();
   }
 
+  /** Usage counts: off also deletes what was counted (the database does it). */
+  async function toggleCounts(next: boolean) {
+    if (!uid) return;
+    await supabase.from('profiles').update({ usage_counts: next }).eq('id', uid);
+    Haptics.selectionAsync().catch(() => {});
+    if (!next) flash(t('Counting is off — what was counted is deleted.'));
+    refreshProfile();
+  }
+
   async function deleteSpending() {
     if (!uid) return;
     setBusy(true);
@@ -177,6 +186,24 @@ export default function Privacy() {
               />
             </View>
           )}
+        </Glass>
+
+        <Text style={styles.cap}>{t('Making HeyKip better')}</Text>
+        <Glass radius={24} innerStyle={styles.group}>
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>{t('Count how I use HeyKip')}</Text>
+              <Text style={styles.small}>{t('Daily counts only, like “logged 3 times today”. Never what you write, say or spend. Kept 90 days.')}</Text>
+            </View>
+            <Switch
+              value={profile?.usage_counts !== false}
+              onValueChange={toggleCounts}
+              trackColor={{ true: colors.ink, false: inkA(0.15) }}
+              thumbColor="#FFFFFF"
+              {...({ activeThumbColor: '#FFFFFF', activeTrackColor: colors.ink } as object)}
+              accessibilityLabel={t('Count how I use HeyKip')}
+            />
+          </View>
         </Glass>
 
         <Text style={styles.cap}>{t('Your data')}</Text>

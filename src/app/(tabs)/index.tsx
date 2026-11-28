@@ -41,6 +41,7 @@ import { GoalCard } from '@/components/goals/GoalCard';
 import { CAT_ICON3D, ICON3D, type Icon3D } from '@/lib/icons3d';
 import { baht } from '@/lib/money';
 import { noteDays } from '@/lib/checkin';
+import { countToday } from '@/lib/events';
 import { nightAmounts } from '@/lib/checkinDays';
 import { useMonth } from '@/lib/month';
 import { dueBills, nextDue } from '@/lib/billdue';
@@ -129,6 +130,10 @@ export default function Home() {
   const firstName = profile?.display_name?.split(' ')[0];
   const showOverToday = isTodaySelected && overToday > 0;
   const monthOver = overMonth > 0;
+  useEffect(() => {
+    if (monthOver) countToday('over_budget_seen', 'month');
+    else if (showOverToday) countToday('over_budget_seen', 'today');
+  }, [monthOver, showOverToday]);
 
   // Going over: what it changes (the sheet behind the minus numbers).
   const goalPerMonth = month && !month.goal.isSafetyNet ? savingThisCycle(month, Number(profile?.safety_saved ?? 0)).goal : 0;

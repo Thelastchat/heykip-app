@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 
+import { count } from '@/lib/events';
 import { t } from '@/lib/i18n';
 import { baht } from '@/lib/money';
 import { nightsAhead, ymd } from '@/lib/checkinDays';
@@ -38,8 +39,9 @@ export async function setCheckinTime(time: string) {
   await syncCheckin();
 }
 
-/** Something was logged: no nudge tonight. */
-export async function loggedToday() {
+/** Something was logged: no nudge tonight. `from` = where (manual, kip, voice, slip), for the usage counts. */
+export async function loggedToday(from?: 'manual' | 'kip' | 'voice' | 'slip') {
+  count('log_saved', from);
   await AsyncStorage.setItem(LOGGED_KEY, ymd(new Date())).catch(() => {});
   const N = notifications();
   if (N) await N.cancelScheduledNotificationAsync(PREFIX + ymd(new Date())).catch(() => {});

@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Kip } from '@/components/Kip';
 import { CreateFlow } from '@/components/categories/CreateFlow';
 import { customCats, useCustomCats } from '@/lib/customCats';
+import { count } from '@/lib/events';
 import { rememberShop, shopCategory } from '@/lib/shops';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Glass } from '@/components/glow/Glass';
@@ -224,7 +225,7 @@ export default function Slips() {
     }
     setBusy(false);
     if (error) return setProblem(t('Couldn’t save: {msg}', { msg: error.message }));
-    loggedToday();
+    loggedToday('slip');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     // Tick off the bills these slips paid, and add the new ones the person chose.
     let next = month;
@@ -265,6 +266,8 @@ export default function Slips() {
     const sl = slips.find((x) => x.id === id);
     // Sorting a shop's slip teaches Kip where that shop goes next time.
     if (sl && sl.money === 'out' && sl.name) rememberShop(sl.name, category);
+    // How often Kip's guess gets changed — how good the reading is.
+    if (sl && sl.category !== category) count('slip_category_changed');
     setSlips((xs) => xs.map((s) => (s.id === id ? { ...s, category, remembered: false } : s)));
   };
   const [creating, setCreating] = useState<string | null>(null); // the slip a new category is for

@@ -22,6 +22,8 @@ export default function PrivacyPolicy() {
         t('Your plan: pay, payday, rent, bills, budgets and goals.'),
         t('What you log: amount, category, note, time — and for slips, who you paid and the slip’s reference number.'),
         t('When you agreed to let Kip read for you.'),
+        t('How much you use Kip each day and what his AI costs us: counts only, to keep the daily limits fair.'),
+        t('How you use HeyKip, as daily counts only (like “logged 3 times today”): never what you write, say or spend. Kept 90 days. Turn it off in Privacy & data.'),
       ],
     },
     {
@@ -35,7 +37,7 @@ export default function PrivacyPolicy() {
     },
     {
       title: t('Why'),
-      lines: [t('To run your money plan and show your money — that’s the app you signed up for.'), t('Kip’s AI reading (Talk to Kip, slips) only with your Allow, and you can turn it off any time.')],
+      lines: [t('To run your money plan and show your money — that’s the app you signed up for.'), t('Kip’s AI reading (Talk to Kip, slips) only with your Allow, and you can turn it off any time.'), t('Daily counts show us what helps and what doesn’t, so we can make HeyKip better. Only HeyKip sees them.')],
     },
     {
       title: t('Who helps us'),

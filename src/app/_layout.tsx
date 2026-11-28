@@ -7,11 +7,13 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import Stack from 'expo-router/stack';
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { useCheckinTaps } from '@/lib/checkin';
+import { countToday } from '@/lib/events';
 import { TextSizeProvider } from '@/lib/textSize';
 import { LangProvider, takeReturnTo } from '@/lib/i18n';
 import { LookProvider, useLook } from '@/lib/look';
@@ -28,6 +30,14 @@ function RootStack() {
   const signedIn = Boolean(session);
   const onboarded = Boolean(profile?.onboarded);
   const waiting = loading || !ready || !images || (signedIn && !profile);
+
+  // Usage counts: one "opened today" a day, for the signed-in person (it's how coming back is measured).
+  useEffect(() => {
+    if (waiting || !signedIn || !onboarded) return;
+    countToday('app_open');
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && countToday('app_open'));
+    return () => sub.remove();
+  }, [waiting, signedIn, onboarded]);
 
   useEffect(() => {
     if (!waiting) SplashScreen.hideAsync();

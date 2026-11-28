@@ -6,6 +6,7 @@ import { requireOptionalNativeModule } from 'expo';
 import { File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 
+import { count } from '@/lib/events';
 import type { Spoken } from '@/lib/kip';
 import { supabase } from '@/lib/supabase';
 
@@ -63,16 +64,24 @@ export async function say(text: string, ready?: Spoken): Promise<Said> {
   let left: number | undefined;
   if (ready) {
     // Already spoken by the kip call. No audio means used up today, or Google couldn't — then text only.
-    if (!ready.audio) return { said: ready.said ?? 'off' };
+    if (!ready.audio) {
+      if (ready.said === 'limit') count('cap_hit', 'voice');
+      return { said: ready.said ?? 'off' };
+    }
     b64 = ready.audio;
     left = ready.left;
   } else {
     const { data, error } = await supabase.functions.invoke('kip-voice', { body: { text: words, lang } });
-    if (error) return { said: (error as { context?: { status?: number } }).context?.status === 429 ? 'limit' : 'off' };
+    if (error) {
+      const limit = (error as { context?: { status?: number } }).context?.status === 429;
+      if (limit) count('cap_hit', 'voice');
+      return { said: limit ? 'limit' : 'off' };
+    }
     b64 = (data as { audio?: string } | null)?.audio;
     left = (data as { left?: number } | null)?.left;
   }
   if (!b64 || mine !== turn) return { said: 'off', left }; // cut off while the voice was being made
+  count('voice_reply');
 
   let uri = `data:audio/mpeg;base64,${b64}`;
   let file: { delete: () => void } | null = null;

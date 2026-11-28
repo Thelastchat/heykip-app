@@ -23,6 +23,7 @@ import { Glass } from '@/components/glow/Glass';
 import { GlowBackground } from '@/components/glow/GlowBackground';
 import { RiseIn, Squish } from '@/components/glow/motion';
 import { useAuth } from '@/lib/auth';
+import { count } from '@/lib/events';
 import { getLang, inLang, t } from '@/lib/i18n';
 import { saidIn } from '@/lib/saidIn';
 import { CATEGORY } from '@/lib/budget';
@@ -385,6 +386,7 @@ export default function Talk() {
     // Every answer is worked out once, from the month as it was when Kip answered.
     if (res.ok) {
       const { voice: spoken, ...rest } = res.reply; // the audio isn't kept in the conversation
+      count('kip_message', `${String(rest.kind ?? 'answer')}${live.current ? '-voice' : ''}`);
       const reply = { ...rest, items: clean(rest.items) };
       if (typeof reply.left === 'number') setKipLeft(reply.left);
       const lites = goals.map(liteOf);
@@ -429,7 +431,10 @@ export default function Talk() {
                     ? t('I can’t reach the internet right now. Try again in a moment?')
                     : t('I got a bit muddled. Try saying it another way?');
     update(id, { state: 'error', error, limit: res.reason === 'limit' });
-    if (res.reason === 'limit') setKipLeft(0);
+    if (res.reason === 'limit') {
+      setKipLeft(0);
+      count('cap_hit', 'kip');
+    }
     if (res.reason === 'plus') setLocked(true);
     setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 120);
     return res.reason === 'plus' ? null : { text: error };
@@ -450,7 +455,7 @@ export default function Talk() {
     });
     const { data: saved, error } = await supabase.from('transactions').insert(rows).select('id, kind, amount, note');
     if (error) return flash(t('Couldn’t save: {msg}', { msg: error.message }));
-    loggedToday();
+    loggedToday(turn.voice ? 'voice' : 'kip');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     update(turn.id, { saved: true, savedIds: (saved ?? []).map((r) => r.id as string) });
     recent.current = null;
@@ -525,7 +530,7 @@ export default function Talk() {
       .insert({ user_id: session.user.id, kind: 'spend', amount: item.amount, category_id: ids[`spend:${item.category}`] ?? null, note: item.name, source: 'typed' });
     if (error) return flash(t('Couldn’t save: {msg}', { msg: error.message }));
     save(applyBuy(month, plan));
-    loggedToday();
+    loggedToday('kip');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     update(turn.id, { bought: true });
     reload();
@@ -545,8 +550,14 @@ export default function Talk() {
         onUndo={() => undoLog(turn)}
         onSaveAnyway={() => saveItems(turn, (turn.reply?.items as Item[]) ?? [])}
         onBuy={(item, plan) => buyIt(turn, item, plan)}
-        onNotNow={() => update(turn.id, { dismissed: true })}
-        onDo={() => (turn.change ? doChange(turn) : doFix(turn))}
+        onNotNow={() => {
+          if (turn.change || turn.fix) count('kip_change_dismissed');
+          update(turn.id, { dismissed: true });
+        }}
+        onDo={() => {
+          count('kip_do_tapped', turn.change ? 'change' : 'fix');
+          return turn.change ? doChange(turn) : doFix(turn);
+        }}
         onUndoChange={() => undoChange(turn)}
       />
     );

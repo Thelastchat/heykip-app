@@ -5,7 +5,7 @@ const th: Record<string, string> = {
   'Turn this off or delete everything any time in **Profile → Privacy & data**.': 'ปิดหรือลบทุกอย่างได้ตลอดที่ **โปรไฟล์ → ความเป็นส่วนตัวและข้อมูล**',
   'To read what you type or say, and your slips, Kip sends them to **Anthropic’s AI** — Anthropic is a company outside Thailand.':
     'เพื่ออ่านสิ่งที่พิมพ์หรือพูด และสลิป Kip จะส่งไปให้ **AI ของ Anthropic** ซึ่งเป็นบริษัทนอกประเทศไทย',
-  'We keep **only what you log** — amount, name, category, when. Slip pictures stay in your Photos.': 'เราเก็บ**แค่สิ่งที่บันทึก** — ยอดเงิน ชื่อ หมวด เมื่อไหร่ ส่วนรูปสลิปยังอยู่ในแอปรูปภาพในเครื่อง',
+  'We keep **what you log** — amount, name, category, when. Slip pictures stay in your Photos.': 'เราเก็บ**สิ่งที่บันทึก** — ยอดเงิน ชื่อ หมวด เมื่อไหร่ ส่วนรูปสลิปยังอยู่ในแอปรูปภาพในเครื่อง',
   'Anthropic deletes it within 30 days (longer only if it’s flagged for misuse) and **never trains AI on it**. Nothing is sold, ever.':
     'Anthropic ลบทิ้งภายใน 30 วัน (เก็บนานกว่านั้นเฉพาะเมื่อพบการใช้งานผิดกฎ) และ**ไม่เอาไปฝึก AI** เราไม่ขายข้อมูลเด็ดขาด',
   Allow: 'อนุญาต',
@@ -20,6 +20,13 @@ const th: Record<string, string> = {
   'Only your account can see it. Encrypted on the way. Never sold.': 'มีแค่บัญชีตัวเองที่เห็น ส่งแบบเข้ารหัส และไม่มีวันขาย',
   'Kip’s AI': 'AI ของ Kip',
   'Let Kip read for me': 'ให้ Kip อ่านให้',
+  'Making HeyKip better': 'ช่วยให้ HeyKip ดีขึ้น',
+  'Count how I use HeyKip': 'นับว่าฉันใช้ HeyKip ยังไง',
+  'Daily counts only, like “logged 3 times today”. Never what you write, say or spend. Kept 90 days.': 'นับเป็นตัวเลขรายวันเท่านั้น เช่น “วันนี้บันทึก 3 ครั้ง” ไม่เก็บสิ่งที่พิมพ์ พูด หรือจ่าย เก็บไว้ 90 วัน',
+  'Counting is off — what was counted is deleted.': 'ปิดการนับแล้ว — ลบตัวเลขที่นับไว้ทั้งหมดแล้ว',
+  'How much you use Kip each day and what his AI costs us: counts only, to keep the daily limits fair.': 'คุณใช้ Kip วันละเท่าไหร่ และค่า AI ที่เราจ่าย: เป็นตัวเลขเท่านั้น เพื่อให้เพดานรายวันยุติธรรม',
+  'How you use HeyKip, as daily counts only (like “logged 3 times today”): never what you write, say or spend. Kept 90 days. Turn it off in Privacy & data.': 'คุณใช้ HeyKip ยังไง เป็นตัวเลขรายวันเท่านั้น (เช่น “วันนี้บันทึก 3 ครั้ง”) ไม่เก็บสิ่งที่พิมพ์ พูด หรือจ่าย เก็บไว้ 90 วัน ปิดได้ใน ความเป็นส่วนตัวและข้อมูล',
+  'Daily counts show us what helps and what doesn’t, so we can make HeyKip better. Only HeyKip sees them.': 'ตัวเลขรายวันบอกเราว่าอะไรช่วยได้ อะไรไม่ช่วย เพื่อทำ HeyKip ให้ดีขึ้น มีแค่ HeyKip ที่เห็น',
   'Talk to Kip, slips and finding slips. Sent to Anthropic, deleted in 30 days.': 'คุยกับ Kip อ่านสลิป และหาสลิป ส่งไปที่ Anthropic และลบภายใน 30 วัน',
   'Kip’s reading is off — nothing is sent to the AI.': 'ปิดการอ่านของ Kip แล้ว — ไม่มีอะไรส่งไปที่ AI',
   'Your data': 'ข้อมูลของฉัน',

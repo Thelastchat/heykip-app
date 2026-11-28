@@ -18,6 +18,7 @@ export type Profile = {
   safety_saved: number; // what's in the safety net pot
   ai_consent_at: string | null; // when they tapped Allow on "Before Kip reads for you"
   ai_off: boolean; // Privacy & data → Kip's AI turned off
+  usage_counts?: boolean; // Privacy & data → "Count how I use HeyKip" (daily counts only; on unless turned off)
   trial_ends_at?: string | null; // when the free trial ends (already loaded with the profile)
   /** The payday transfer they set up in their own bank (see lib/bankTransfer.ts). */
   bank_transfer?: BankTransfer | null;
@@ -49,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // The profiles row is created by a database trigger on sign-up (see the migration).
     const { data } = await supabase
       .from('profiles')
-      .select('id, display_name, avatar_url, onboarded, plan, trial_ends_at, plan_until, split_when_paid, ai_consent_at, ai_off, safety_saved, bank_transfer')
+      .select('id, display_name, avatar_url, onboarded, plan, trial_ends_at, plan_until, split_when_paid, ai_consent_at, ai_off, usage_counts, safety_saved, bank_transfer')
       .eq('id', s.user.id)
       .maybeSingle();
     // The photo is private: what the app shows is a short-lived signed link, never the stored address.

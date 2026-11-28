@@ -24,6 +24,7 @@ import { Squish } from '@/components/glow/motion';
 import { Button } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { dailyOf } from '@/lib/budget';
+import { count } from '@/lib/events';
 import { arrivals, assess, goalTotal, MAX_GOALS, monthsBetween, newFirst, planNew, renameSplit, splitOf, type First, type Fix } from '@/lib/goals';
 import { renamed } from '@/lib/goalEdit';
 import { monthNumbers, useHome } from '@/lib/home';
@@ -261,7 +262,11 @@ export default function GoalNew() {
         : finalDue
           ? promiseLine(info.kind, title.trim(), shortName(title.trim(), info.kind), finalDue, row.target_amount ?? 0, 0)
           : null;
-      if (note && !fromRow) await supabase.from('promises').insert({ user_id: uid, goal_id: data.id, text: note });
+      if (!fromRow) count('goal_created');
+      if (note && !fromRow) {
+        await supabase.from('promises').insert({ user_id: uid, goal_id: data.id, text: note });
+        count('promise_made', 'goal');
+      }
       if (someday || !plan) {
         await reload();
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});

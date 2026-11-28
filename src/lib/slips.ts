@@ -3,6 +3,7 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
+import { count } from '@/lib/events';
 import type { DbCat, InCat } from '@/lib/kip';
 import { ownList } from '@/lib/budget';
 import { supabase } from '@/lib/supabase';
@@ -88,7 +89,10 @@ export async function readSlip(image: string, mediaType: string): Promise<{ ok: 
   if (error) {
     const status = (error as { context?: { status?: number } }).context?.status;
     if (status === 402) return { ok: false, reason: 'plus' };
-    if (status === 429) return { ok: false, reason: 'limit' };
+    if (status === 429) {
+      count('cap_hit', 'slip');
+      return { ok: false, reason: 'limit' };
+    }
     if (status === 403) return { ok: false, reason: 'consent' };
     // 503 is also what the gateway says when a request hangs; only "no key" from our server means the key is missing.
     if (status === 503) {
@@ -99,6 +103,7 @@ export async function readSlip(image: string, mediaType: string): Promise<{ ok: 
     return { ok: false, reason: 'busy' };
   }
   if (!data || typeof data !== 'object' || !('is_slip' in data)) return { ok: false, reason: 'busy' };
+  count('slip_read');
   return { ok: true, read: data as SlipRead };
 }
 

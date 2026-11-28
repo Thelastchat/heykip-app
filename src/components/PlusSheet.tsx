@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Kip } from '@/components/Kip';
 import { Squish } from '@/components/glow/motion';
 import { planNow, useAuth } from '@/lib/auth';
+import { count } from '@/lib/events';
 import { t } from '@/lib/i18n';
 import { ICON3D } from '@/lib/icons3d';
 import { buyPlus, plusPlans, restorePlus, waitForPlus, type PlusPlan } from '@/lib/purchases';
@@ -38,6 +39,7 @@ export function PlusSheet({ open, onClose, onUnlocked, title, sub, children }: {
 
   useEffect(() => {
     if (!open) return;
+    count('paywall_view');
     let live = true;
     plusPlans().then((p) => live && setPlans(p));
     return () => {
@@ -79,6 +81,7 @@ export function PlusSheet({ open, onClose, onUnlocked, title, sub, children }: {
       setBusy(false);
       return setError(t('Couldn’t start Plus: {msg}', { msg: result.error }));
     }
+    count('plus_bought', pick); // Apple said yes (a restore isn't counted)
     finish(await waitForPlus(isPlusNow));
   }
 

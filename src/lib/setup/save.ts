@@ -1,3 +1,4 @@
+import { count } from '@/lib/events';
 import { t } from '@/lib/i18n';
 import { forgetMonth } from '@/lib/month';
 import { smallPhoto } from '@/lib/photos';
@@ -71,6 +72,7 @@ export async function finishSetup(userId: string, draft: SetupDraft, choice: Pla
     signed_at: draft.signedAt ?? new Date().toISOString(),
   });
   if (promiseError) throw new Error(t('Couldn’t save your promise: {reason}', { reason: promiseError.message }));
+  count('promise_made', 'setup');
 
   // 5. The basics, the plan, and "set up" — last, so a failure above can simply be retried.
   const { error: profileError } = await supabase
@@ -93,6 +95,7 @@ export async function finishSetup(userId: string, draft: SetupDraft, choice: Pla
     })
     .eq('id', userId);
   if (profileError) throw new Error(t('Couldn’t finish setup: {reason}', { reason: profileError.message }));
+  count('setup_done');
   // 6. "What Kip can do" (asked after the intro): Kip's AI permission goes on the account; the other two are
   // this phone's settings. An off switch means Kip never offers it on its own (it stays in Profile to turn on).
   // Kip's AI isn't allowed here (Apple: a clear yes, after saying what's sent): the Allow sheet asks the first time Kip reads.
