@@ -4,6 +4,8 @@
 // Plus only, and only with the person's AI permission.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
+import { addUsage } from './usage.ts';
+
 const MODEL = 'claude-haiku-5-5';
 const CATS = ['food', 'transport', 'shopping', 'fun', 'health_beauty', 'learning', 'giving', 'other', 'spend_freely'];
 
@@ -229,6 +231,7 @@ Deno.serve(async (req) => {
     });
     if (!r.ok) return json({ error: 'busy', detail: (await r.text()).slice(0, 300) }, 502);
     const out = await r.json();
+    addUsage(u.user.id, 'kip-do', out.usage);
     const use = (out.content ?? []).find((c: { type: string }) => c.type === 'tool_use');
     if (!use) return json({ error: 'no reply' }, 502);
     return json(use.input);

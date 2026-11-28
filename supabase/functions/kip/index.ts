@@ -5,7 +5,8 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 import { saidIn, think } from './brain.ts';
-import { hasVoice, speak, warmVoice } from './tts.ts';
+import { forSpeaking, hasVoice, speak, warmVoice } from './tts.ts';
+import { addUsage } from './usage.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -37,6 +38,7 @@ Deno.serve(async (req) => {
     const thought = await think({ text, context, history, voice: !!voice, key, can: Array.isArray(can) ? can.map(String) : [] });
     if ('error' in thought) return json({ error: thought.error, detail: thought.detail }, thought.error === 'empty' ? 400 : 502);
     const use = { input: thought.input };
+    addUsage(u.user.id, 'kip', thought.usage);
 
     // Talking out loud (voice=true): this call also speaks the answer, so the app makes one trip, not two (27 Nov).
     // The voice allowance (Plus, 15 a day) is checked and Google is signed in to while Kip is still thinking.
@@ -52,7 +54,9 @@ Deno.serve(async (req) => {
       const g = String(gate.data ?? '');
       if (gate.error || !g.startsWith('ok')) return { said: g === 'limit' ? 'limit' : 'off' };
       // The voice for the language most of the reply is in (an English reply naming ข้าวมันไก่ stays English).
-      const audio = await speak(reply, saidIn(reply) === 'Thai' ? 'th-TH' : 'en-US').catch(() => null);
+      const voiceLang = saidIn(reply) === 'Thai' ? 'th-TH' : 'en-US';
+      const audio = await speak(reply, voiceLang).catch(() => null);
+      if (audio) addUsage(u.user.id, 'voice', null, forSpeaking(reply, voiceLang).length);
       return audio ? { audio, left: Number(g.split(':')[1] ?? 0) } : { said: 'off' };
     })();
     // How many Kip messages are left today (Thai time), so the app can say so near the end — never a surprise.

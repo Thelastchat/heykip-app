@@ -2,6 +2,8 @@
 // The image is only passed to the model and never stored. The app shows everything for the person to check before saving.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
+import { addUsage } from './usage.ts';
+
 const OUT = ['food', 'transport', 'shopping', 'fun', 'health_beauty', 'home_bills', 'travel', 'family_pets', 'giving', 'learning', 'installments', 'other'];
 const IN = ['pay', 'side_gigs', 'gifts', 'other'];
 const MODEL = 'claude-haiku-5-5';
@@ -136,6 +138,7 @@ Deno.serve(async (req) => {
     });
     if (!r.ok) return json({ error: 'busy', detail: (await r.text()).slice(0, 300) }, 502);
     const out = await r.json();
+    addUsage(u.user.id, 'read-slip', out.usage);
     const use = (out.content ?? []).find((c: { type: string }) => c.type === 'tool_use');
     if (!use) return json({ error: 'no reply' }, 502);
     return json(use.input);
