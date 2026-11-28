@@ -3,7 +3,8 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { ChartPieSlice, House, Target, UserCircle } from 'phosphor-react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Kip } from '@/components/Kip';
@@ -11,7 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { Glass } from '@/components/glow/Glass';
 import { t } from '@/lib/i18n';
 import { tourSpot, type TourSpot } from '@/lib/tour';
-import { colors, themed } from '@/theme';
+import { colors, scheme, themed } from '@/theme';
 
 // Floating 5-spot bar (approved mockup): Home · Your saving plan · Kip (centre, opens Talk) · Your goals · You.
 // The full calendar opens from Home (next to the week).
@@ -49,7 +50,8 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
             router.push('/talk');
           }}
           style={styles.kip}>
-          <Kip size={63} />
+          <KipLens />
+          <Kip size={66} />
         </Pressable>
 
         <TabIcon spot="goals" label={t('Your goals')} active={current === 'goals'} onPress={() => go('goals')}>
@@ -64,6 +66,23 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
       </View>
     </View>
   );
+}
+
+/**
+ * The clear glass Kip sits in (28 Nov, ก้อย's reference): on iOS 26+ Apple's own Liquid Glass ("clear" — it bends
+ * what's behind it); elsewhere a drawn lens: see-through, a bright rim, light on top and a little shade below.
+ */
+let liquid: boolean | undefined;
+function KipLens() {
+  if (liquid === undefined) {
+    try {
+      liquid = Platform.OS === 'ios' && isGlassEffectAPIAvailable() && isLiquidGlassAvailable();
+    } catch {
+      liquid = false;
+    }
+  }
+  if (liquid) return <GlassView glassEffectStyle="clear" isInteractive style={[StyleSheet.absoluteFill, styles.round]} />;
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.round, styles.lens, scheme() === 'dark' && styles.lensDark]} />;
 }
 
 function TabIcon({ spot, label, active, selected, onPress, children }: { spot?: TourSpot; label: string; active: boolean; selected?: boolean; onPress: () => void; children: React.ReactNode }) {
@@ -95,15 +114,20 @@ const styles = themed(() =>
     icon: { width: 52, height: 52, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
     face: { width: 32, height: 32, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.paper },
     faceOn: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: colors.ink },
-    kip: {
-      top: -20,
-      width: 70,
-      height: 70,
-      borderRadius: 999,
-      backgroundColor: colors.lime,
-      alignItems: 'center',
-      justifyContent: 'center',
-      boxShadow: '0 0 0 6px #FFFFFF',
+    kip: { top: -22, width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center' },
+    round: { borderRadius: 40 },
+    lens: {
+      backgroundColor: 'rgba(255,255,255,0.05)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.95)',
+      boxShadow:
+        '0 0 0 0.5px rgba(60,50,40,0.18), 0 8px 18px rgba(40,30,20,0.10), inset 0 1.5px 1px rgba(255,255,255,0.95), inset 0 -8px 12px rgba(255,255,255,0.35), inset 0 6px 14px rgba(120,100,80,0.06)',
+      ...(Platform.OS === 'web' ? ({ backdropFilter: 'saturate(1.4) brightness(1.03)' } as object) : {}),
+    },
+    lensDark: {
+      backgroundColor: 'rgba(255,255,255,0.06)',
+      borderColor: 'rgba(255,255,255,0.32)',
+      boxShadow: '0 10px 24px rgba(0,0,0,0.35), inset 0 2px 3px rgba(255,255,255,0.25), inset 0 -10px 16px rgba(0,0,0,0.25)',
     },
   }),
 );
