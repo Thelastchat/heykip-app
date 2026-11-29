@@ -6,9 +6,9 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { ArrowUp, CaretRight, Microphone, NotePencil, X } from 'phosphor-react-native';
+import { ArrowUp, CaretRight, Microphone, NotePencil, Receipt, X } from 'phosphor-react-native';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardSafe } from '@/components/KeyboardSafe';
@@ -60,6 +60,7 @@ import { monthYear, parseDay, shortName } from '@/lib/setup/plan';
 import { supabase } from '@/lib/supabase';
 import { defaultVoiceLang, saveVoiceLang, savedVoiceLang, useVoice, voiceModule, type VoiceLang } from '@/lib/voice';
 import { loggedToday } from '@/lib/checkin';
+import { pickSlips } from '@/lib/slips';
 import { clearChat, loadChat, saveChat } from '@/lib/kipChat';
 import { hush, say } from '@/lib/kipSpeak';
 import { customCats } from '@/lib/customCats';
@@ -169,6 +170,16 @@ export default function Talk() {
   useEffect(() => {
     if (uid && loaded.current) saveChat(uid, turns);
   }, [uid, turns]);
+  // Slips straight from the chat: the same Photos picker and slip reader as Add → Slip.
+  const [opening, setOpening] = useState(false);
+  async function addSlips() {
+    if (!isPlus) return setLocked(true);
+    if (opening || !(await ai.ensure())) return;
+    setOpening(true);
+    const picked = await pickSlips((msg) => flash(t('Photos didn’t open: {msg}', { msg })));
+    setOpening(false);
+    if (picked) router.push('/slips');
+  }
   function newChat() {
     hush();
     setTurns([]);
@@ -698,7 +709,7 @@ export default function Talk() {
             <Microphone size={20} color={colors.ink} weight="bold" />
           </Glass>
         </Pressable>
-        <Glass radius={24} style={{ flex: 1 }} innerStyle={styles.inputWrap}>
+        <Glass radius={24} style={{ flex: 1 }} innerStyle={[styles.inputWrap, { flexDirection: 'row', alignItems: 'center', paddingRight: 6 }]}>
           <TextInput
             value={text}
             onChangeText={setText}
@@ -712,6 +723,9 @@ export default function Talk() {
             maxLength={300}
             accessibilityLabel={t('Message Kip')}
           />
+          <Pressable onPress={addSlips} hitSlop={6} style={styles.slipBtn} accessibilityRole="button" accessibilityLabel={t('Add from a slip')}>
+            {opening ? <ActivityIndicator size="small" color={colors.ink} /> : <Receipt size={20} color={colors.muted} weight="fill" />}
+          </Pressable>
         </Glass>
         <Squish onPress={() => send()} style={[styles.send, !text.trim() && styles.sendOff]} accessibilityRole="button" accessibilityLabel={t('Send')}>
           <ArrowUp size={20} color={text.trim() ? colors.paper : colors.muted} weight="bold" />
@@ -1139,7 +1153,8 @@ const styles = themed(() =>
     bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 8 },
     mic: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
     inputWrap: { height: 48, paddingHorizontal: 16, justifyContent: 'center' },
-    input: { fontFamily: fonts.regular, fontSize: 15, color: colors.ink, padding: 0, outlineStyle: 'none' } as never,
+    input: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.ink, padding: 0, outlineStyle: 'none' } as never,
+    slipBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
     send: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
     sendOff: { backgroundColor: inkA(0.08) },
     outCard: { padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
