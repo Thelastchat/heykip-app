@@ -68,7 +68,8 @@
     "check:rn": "node scripts/check-rn.js",
     "test:logic": "tsx scripts/check-plans.ts && node tests/bundle.cjs tests/logic.test.ts",
     "test:e2e": "node tests/e2e/run.cjs",
-    "test": "npm run test:logic && npm run test:e2e"
+    "test": "npm run test:logic && npm run test:e2e",
+    "privacy-page": "node tests/bundle.cjs scripts/privacy-page.ts"
   },
   "private": true
 }

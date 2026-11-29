@@ -18,6 +18,6 @@
     "expo-env.d.ts"
   ],
   "exclude": [
-    "supabase/functions", "scripts/check-i18n.ts", "tests/kip-eval"
+    "supabase/functions", "scripts/check-i18n.ts", "scripts/privacy-page.ts", "tests/kip-eval"
   ]
 }
