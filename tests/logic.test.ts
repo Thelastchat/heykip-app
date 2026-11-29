@@ -1,6 +1,7 @@
 // HeyKip money rules, checked on thousands of random people. Run: npm run test:logic
 // Each check is a rule that must ALWAYS hold — "every baht has a job", "food is never cut for a goal", … —
 // tried across random pay, rent, bills, payday, money style and 1–3 goals. A seeded random, so a failure repeats.
+import { keep as keepChat, restore as restoreChat } from '../src/lib/kipChat';
 import { funMinimum, livingFor, safetyNet, verdict, type Inputs, type Style } from '../src/lib/brain';
 import { addBill, addToMonth, billsTotal, CATEGORY, defaultFrom, lowerBudget, monthFrom, raiseBudget, removeBill, savingTotal, setGuess, spendingTotal, withStyle, type CatKey, type MonthBudget } from '../src/lib/budget';
 import { arrivals, assess, funRoom, goalTotal, planNew, replanOne, splitOf, withoutGoal, type GoalLite } from '../src/lib/goals';
@@ -1505,6 +1506,20 @@ for (let n = 0; n < 2000; n++) {
     const old = withPaidLog({ ...withAis, paidLog: [{ key: 'item:AIS', name: 'AIS', amount: 459, on: '2025-01-01' }] }, 'rent', true, start, now);
     check('Paid log: entries older than about a year are let go', !old.some((e) => e.on === '2025-01-01'), () => old);
   }
+}
+
+// ---------- Kip's chat comes back (kept on the phone, today only) ----------
+{
+  const now = new Date(2026, 10, 29, 16, 0);
+  const t3 = [1, 2, 3].map((id) => ({ id, state: 'done' as string }));
+  const kept = keepChat([...t3, { id: 4, state: 'thinking' }], now);
+  check('Kip chat: a turn still thinking is not kept', kept.turns.length === 3 && kept.day === '2026-11-29', () => kept);
+  const back = restoreChat(kept, new Date(2026, 10, 29, 23, 59));
+  check('Kip chat: comes back later the same day, marked restored', back.length === 3 && back.every((x) => x.restored), () => back);
+  check('Kip chat: starts fresh after midnight', restoreChat(kept, new Date(2026, 10, 30, 0, 1)).length === 0, () => 'kept');
+  const many = keepChat(Array.from({ length: 45 }, (_, i) => ({ id: i + 1, state: 'done' })), now);
+  check('Kip chat: keeps only the last 30 turns', many.turns.length === 30 && many.turns[0].id === 16, () => many.turns.length);
+  check('Kip chat: anything odd in storage gives a fresh chat', restoreChat('junk', now).length === 0 && restoreChat(null, now).length === 0, () => 'odd');
 }
 
 // ---------- report ----------

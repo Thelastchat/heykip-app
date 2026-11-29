@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { startPurchases, stopPurchases } from './purchases';
 import { loadCustom } from './customCats';
 import { avatarSrc } from '@/lib/photos';
+import { clearAllChats } from '@/lib/kipChat';
 import { supabase } from './supabase';
 
 import type { BankTransfer } from '@/lib/bankTransfer';
@@ -77,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(s);
       // Purchases follow the HeyKip account, so a Plus bought here is this person's on every phone.
       if (s) startPurchases(s.user.id);
-      else stopPurchases();
+      else (stopPurchases(), clearAllChats()); // signed out or account deleted: no chat with Kip stays on the phone
       loadProfile(s);
     });
     return () => sub.subscription.unsubscribe();
@@ -89,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     refreshProfile: () => loadProfile(session),
     signOut: async () => {
+      await clearAllChats();
       await supabase.auth.signOut();
     },
   };

@@ -6,7 +6,7 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { ArrowUp, CaretRight, Microphone, X } from 'phosphor-react-native';
+import { ArrowUp, CaretRight, Microphone, NotePencil, X } from 'phosphor-react-native';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -60,6 +60,7 @@ import { monthYear, parseDay, shortName } from '@/lib/setup/plan';
 import { supabase } from '@/lib/supabase';
 import { defaultVoiceLang, saveVoiceLang, savedVoiceLang, useVoice, voiceModule, type VoiceLang } from '@/lib/voice';
 import { loggedToday } from '@/lib/checkin';
+import { clearChat, loadChat, saveChat } from '@/lib/kipChat';
 import { hush, say } from '@/lib/kipSpeak';
 import { customCats } from '@/lib/customCats';
 import { findAnswer, findDay, findRange, findRows, type FindQuery, type FoundRow } from '@/lib/find';
@@ -94,6 +95,8 @@ type Turn = {
   replaced?: boolean;
   /** Kip's 50 for today are used up */
   limit?: boolean;
+  /** came back from earlier today (kipChat): its plan may be out of date, so a change can't be undone from here */
+  restored?: boolean;
   /** find: what the app found in everything they logged (Kip's line is written from these rows) */
   found?: { rows: FoundRow[]; from: string };
 };
@@ -147,7 +150,30 @@ export default function Talk() {
   const [kipLeft, setKipLeft] = useState<number | null>(null);
   const outOfKip = kipLeft === 0;
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const nextId = useRef(1);
+  // Turn ids grow with the clock, so a chat that comes back never shares an id with a new turn.
+  const nextId = useRef(Date.now());
+
+  // Today's chat comes back if the chat was closed (kept on this phone only, until midnight).
+  const uid = session?.user.id;
+  const loaded = useRef(false);
+  useEffect(() => {
+    if (!uid) return;
+    loadChat<Turn>(uid).then((back) => {
+      if (back.length) {
+        nextId.current = Math.max(nextId.current, ...back.map((x) => x.id + 1));
+        setTurns((now) => [...back, ...now]); // a question asked while it loaded goes after
+      }
+      loaded.current = true;
+    });
+  }, [uid]);
+  useEffect(() => {
+    if (uid && loaded.current) saveChat(uid, turns);
+  }, [uid, turns]);
+  function newChat() {
+    hush();
+    setTurns([]);
+    if (uid) clearChat(uid);
+  }
 
   useEffect(() => {
     supabase
@@ -577,7 +603,15 @@ export default function Talk() {
           </Text>
         </Glass>
         )}
-        <View style={{ width: 44 }} />
+        {!voiceShown && turns.length > 0 && !thinking ? (
+          <Pressable onPress={newChat} accessibilityRole="button" accessibilityLabel={t('New chat')}>
+            <Glass radius={22} innerStyle={styles.round}>
+              <NotePencil size={16} color={colors.ink} weight="bold" />
+            </Glass>
+          </Pressable>
+        ) : (
+          <View style={{ width: 44 }} />
+        )}
       </View>
 
       {voiceShown ? (
@@ -846,7 +880,7 @@ function Answer({
             <Text style={styles.sub}>
               <Text style={{ fontFamily: fonts.medium, color: colors.ink }}>{t('Done')}</Text>
             </Text>
-            {reply.kind === 'change' && (
+            {reply.kind === 'change' && !turn.restored && (
               <Squish onPress={onUndoChange} style={styles.undo} accessibilityRole="button">
                 <Text style={styles.undoText}>{t('Undo')}</Text>
               </Squish>
