@@ -511,12 +511,13 @@ function hintFor(k: CatKey) {
   return hint[k];
 }
 
+/** Each part is at least wide enough to read its amount (฿12,345), however small its share. */
 function FlowPart({ flex, color, label, amount, delay, kind }: { flex: number; color: string; label: string; amount: number; delay: number; kind: 'accent' | 'solid' | 'plain' }) {
   if (flex <= 0) return null;
   return (
     <Animated.View
       entering={FadeInLeft.delay(300 + delay).duration(700)}
-      style={{ flex, backgroundColor: color, justifyContent: 'flex-end', paddingHorizontal: 8, paddingVertical: 7, overflow: 'hidden' }}>
+      style={{ flex, minWidth: 76, backgroundColor: color, justifyContent: 'flex-end', paddingHorizontal: 8, paddingVertical: 7, overflow: 'hidden' }}>
       <Text style={{ fontFamily: fonts.medium, fontSize: 12, color: kind === 'solid' ? colors.onSolid : kind === 'accent' ? colors.onAccent : colors.ink }} numberOfLines={1}>
         {label}
       </Text>
