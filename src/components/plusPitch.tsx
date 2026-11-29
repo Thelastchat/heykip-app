@@ -7,7 +7,7 @@ import { ChatPeek, GoalSlots, LockPeek, PaySplit, type PlusFeature } from '@/com
 import { billsTotal, dailyOf, savingTotal, spendingTotal, type MonthBudget } from '@/lib/budget';
 import { rich, t } from '@/lib/i18n';
 import { baht } from '@/lib/money';
-import { monthYear, monthsFromNow, ordinal } from '@/lib/setup/plan';
+import { monthYear, monthsFromNow } from '@/lib/setup/plan';
 import { colors, fonts, whiteA } from '@/theme';
 
 export type Pitch = { title: string; sub: string; body?: ReactNode };
@@ -18,10 +18,8 @@ export function plusPitch(month: MonthBudget | null, goalShort: string, funLeft:
   return {
     automove: {
       title: t('Let me move it for you'),
-      // {day} is "25th" in English; Thai uses the plain number {n}.
-      sub: month?.payday
-        ? t('On the {day}, your pay sorts itself — before you can spend it.', { day: ordinal(month.payday), n: month.payday })
-        : t('On payday, your pay sorts itself — before you can spend it.'),
+      // It happens when the person logs their pay (Money in), not by date — and it moves money inside HeyKip only.
+      sub: t('When you log your pay, it sorts itself — before you can spend it.'),
       body: month ? (
         <PaySplit
           parts={[
@@ -30,11 +28,7 @@ export function plusPitch(month: MonthBudget | null, goalShort: string, funLeft:
             { label: t('Safety net'), amount: month.safety.amount, color: colors.sage, light: true },
             { label: t('To spend'), amount: spendingTotal(month), color: whiteA(0.88), light: true },
           ]}
-          note={
-            month.payday
-              ? t('{amt} saved on the {day}, automatically. You get a nudge when it’s done.', { amt: baht(saving), day: ordinal(month.payday), n: month.payday })
-              : t('{amt} saved on payday, automatically. You get a nudge when it’s done.', { amt: baht(saving) })
-          }
+          note={t('{amt} is saved the moment you log your pay.', { amt: baht(saving) })}
         />
       ) : undefined,
     },

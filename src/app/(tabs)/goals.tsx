@@ -588,9 +588,7 @@ function Hero({
               : perMonth <= 0
                 ? t('Nothing goes in each month yet. Every day you spend under budget can go here.')
                 : isPlus && autoOn
-                  ? payday
-                    ? t('{amount} moves in by itself on the {day}.', { amount: baht(perMonth), day: ordinal(payday), n: payday })
-                    : t('{amount} moves in by itself on payday.', { amount: baht(perMonth) })
+                  ? t('{amount} moves in by itself when you log your pay.', { amount: baht(perMonth) })
                   : payday
                     ? t('{amount} goes in on the {day} — Kip reminds you that morning.', { amount: baht(perMonth), day: ordinal(payday), n: payday })
                     : t('{amount} goes in on payday — Kip reminds you that morning.', { amount: baht(perMonth) })}

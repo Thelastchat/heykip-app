@@ -528,11 +528,7 @@ export default function Home() {
     if (f === 'automove' && session) {
       await supabase.from('profiles').update({ split_when_paid: true }).eq('id', session.user.id);
       await refreshProfile();
-      flash(
-        month?.payday
-          ? t('Auto-move on: {amount} moves to {goal} on the {day}', { amount: baht(saving), goal: short, day: ordinal(month.payday), n: month.payday })
-          : t('Auto-move on: {amount} moves to {goal} on payday', { amount: baht(saving), goal: short }),
-      );
+      flash(t('Auto-move on: {amount} moves to {goal} when you log your pay', { amount: baht(saving), goal: short }));
     }
   }
   function flash(msg: string) {
@@ -548,9 +544,7 @@ export default function Home() {
       f: 'automove',
       icon: 'income',
       title: t('Payday auto-move'),
-      teaser: month?.payday
-        ? t('{amount} moves itself on the {day}', { amount: baht(saving), day: ordinal(month.payday), n: month.payday })
-        : t('{amount} moves itself on payday', { amount: baht(saving) }),
+      teaser: t('{amount} moves itself when you log your pay', { amount: baht(saving) }),
       on: !!profile?.split_when_paid,
     },
     { f: 'customize', icon: 'shield', title: t('Customize & locks'), teaser: t('Lock {goal}, move food & fun your way', { goal: short }) },
