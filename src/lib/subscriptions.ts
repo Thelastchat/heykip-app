@@ -40,7 +40,7 @@ export function isSubscription(b: Pick<BillItem, 'name' | 'type'>): boolean {
   return KNOWN_SUBS.has(known);
 }
 
-/** Every subscription in the plan, the dearest first (a month's cost), with when it charges next. */
+/** Every subscription in the plan, the dearest first (what it costs a year), with when it charges next. */
 export function subsOf(m: MonthBudget | null, now = new Date()): Sub[] {
   if (!m) return [];
   const due = new Map(dueBills(m, now).map((b) => [b.name, b]));
@@ -58,7 +58,7 @@ export function subsOf(m: MonthBudget | null, now = new Date()): Sub[] {
       const next = d && n && n.days < 0 ? (nextDue({ ...d, paid: true }, m.payday, now)?.date ?? null) : (n?.date ?? null);
       return { index, name: b.name, charge, perMonth, perYear: yearly ? charge : charge * 12, yearly, day: b.day ?? null, next, plus: b.name === PLUS_BILL };
     })
-    .sort((a, c) => c.perMonth - a.perMonth);
+    .sort((a, c) => c.perYear - a.perYear);
 }
 
 /** What they really cost: a year, and that year ÷ 12 (so the two always agree; a yearly one's set-aside is rounded up). */

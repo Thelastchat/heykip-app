@@ -68,10 +68,11 @@ export default function Subscriptions() {
                 <Text style={styles.lbl}>{t('A year')}</Text>
               </View>
             </View>
-            {/* the one picture: every subscription as its share of the month */}
+            {/* the one picture: every subscription as its share of what they cost (a year, like the numbers above —
+                a yearly one's set-aside can be its whole price in the month it renews) */}
             <View style={styles.bar}>
               {subs.map((s, i) => (
-                <View key={s.name} style={{ flex: Math.max(s.perMonth, 1), backgroundColor: color(s, i), marginLeft: i ? 2 : 0 }} />
+                <View key={s.name} style={{ flex: Math.max(s.perYear, 1), backgroundColor: color(s, i), marginLeft: i ? 2 : 0 }} />
               ))}
             </View>
             <Text style={styles.note}>
@@ -109,7 +110,7 @@ export default function Subscriptions() {
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={styles.amt}>{s.yearly ? t('{amount} a year', { amount: baht(s.charge) }) : baht(s.charge)}</Text>
-                  {s.yearly && <Text style={styles.sub}>{t('{amount} a month set aside', { amount: baht(s.perMonth) })}</Text>}
+                  {s.yearly && <Text style={styles.sub}>{t('{amount} set aside this month', { amount: baht(s.perMonth) })}</Text>}
                 </View>
               </View>
             ))}

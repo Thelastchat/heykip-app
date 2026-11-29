@@ -67,6 +67,6 @@ export default {
   'It uses money already set aside for bills, so nothing else changes.': 'ใช้เงินเผื่อบิลที่มีอยู่แล้ว ส่วนอื่นไม่เปลี่ยน',
   'The difference goes to {goal}.': 'ส่วนต่างไปเข้า {goal}',
   'See subscriptions': 'ดูค่าสมาชิก',
-  '{amount} a month set aside': 'กันไว้เดือนละ {amount}',
+  '{amount} set aside this month': 'เดือนนี้กันไว้ {amount}',
   'Kip adds it to your bills when it starts': 'พอเริ่มจ่ายจริง Kip จะใส่เป็นบิลให้',
 };
