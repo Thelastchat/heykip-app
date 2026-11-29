@@ -47,15 +47,11 @@ export default function SetupCongrats() {
   const howIcons: Icon3D[] = ['income', ...rules.map((r) => LEAK_ICON[r.key] ?? 'piggy')];
   const moveVars = { amount: baht(plan.monthlySave + plan.safetyMonthly), goal: plan.short, day };
   const withNet = Boolean(plan.safetyMonthly && draft.goalKind !== 'safety_net');
-  const early = draft.moneyStyle === 'disappears' || draft.moneyStyle === 'save';
+  // HeyKip can't move money: the bank does, once the person sets a scheduled transfer (Goals → bank card).
   const how = [
     withNet
-      ? early
-        ? t('{amount} moves to {goal} and your safety net {day}, first thing in the morning', moveVars)
-        : t('{amount} moves to {goal} and your safety net {day}', moveVars)
-      : early
-        ? t('{amount} moves to {goal} {day}, first thing in the morning', moveVars)
-        : t('{amount} moves to {goal} {day}', moveVars),
+      ? t('{amount} goes to {goal} and your safety net {day} — I’ll help you set your bank to move it', moveVars)
+      : t('{amount} goes to {goal} {day} — I’ll help you set your bank to move it', moveVars),
     ...rules.map((r) => r.rule.split('. ')[0].replace(/\.$/, '')),
   ];
 

@@ -163,8 +163,8 @@ const th: Record<string, string> = {
   'Edit the plan': 'แก้แผน',
   Edit: 'แก้ไข',
   '{amount} moves in by itself when you log your pay.': '{amount} ย้ายเข้าเองตอนบันทึกเงินเดือนเข้า',
-  '{amount} goes in on the {day} — Kip reminds you that morning.': '{amount} เข้าทุกวันที่ {n} — เช้าวันนั้น Kip จะเตือนนะ',
-  '{amount} goes in on payday — Kip reminds you that morning.': '{amount} เข้าทุกวันเงินเดือนออก — เช้าวันนั้น Kip จะเตือนนะ',
+  '{amount} goes in on the {day} — Kip asks when you log your pay.': '{amount} เข้าทุกวันที่ {n} — พอบันทึกเงินเดือนเข้า Kip จะถามนะ',
+  '{amount} goes in on payday — Kip asks when you log your pay.': '{amount} เข้าทุกวันเงินเดือนออก — พอบันทึกเงินเดือนเข้า Kip จะถามนะ',
 
   // ---------- Put money in ----------
   Bonus: 'โบนัส',

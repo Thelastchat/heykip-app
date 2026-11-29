@@ -18,7 +18,7 @@ export const PAYDAY: Record<MoneyStyle, { label: string; does: string }> = {
       return t('Treat myself — I earned it');
     },
     get does() {
-      return t('Then your saving still moves first, and your payday treat comes out of fun money — no guilt, it’s planned.');
+      return t('Then your saving still goes first, and your payday treat comes out of fun money — no guilt, it’s planned.');
     },
   },
   bills: {
@@ -26,7 +26,7 @@ export const PAYDAY: Record<MoneyStyle, { label: string; does: string }> = {
       return t('Pay the bills, then see');
     },
     get does() {
-      return t('Then I’ll pay rent and bills first in your plan, and move your saving the same day so nothing is left to “see”.');
+      return t('Then rent, bills and your saving all come first in your plan, so nothing is left to “see”.');
     },
   },
   save: {
@@ -34,7 +34,7 @@ export const PAYDAY: Record<MoneyStyle, { label: string; does: string }> = {
       return t('Save some straight away');
     },
     get does() {
-      return t('Love it. I’ll move your saving on payday morning for you, every month.');
+      return t('Love it. I’ll help you set your bank to move your saving on payday, every month.');
     },
   },
   disappears: {
@@ -42,7 +42,7 @@ export const PAYDAY: Record<MoneyStyle, { label: string; does: string }> = {
       return t('Honestly? It just… disappears');
     },
     get does() {
-      return t('Then I’ll move your saving on payday morning, before you can spend it — and show you only what’s left.');
+      return t('Then let your bank move your saving on payday, before you can spend it — I’ll show you how, and you’ll see only what’s left.');
     },
   },
 };
@@ -80,60 +80,60 @@ export function leakRules(leaks: Leak[], i: Inputs): LeakRule[] {
       title: t('Food delivery'),
       icon: 'food',
       color: CATEGORY.food.color,
-      rule: t('A delivery budget of {amount} a week, inside Food. I nudge you at 8 pm if it’s nearly gone.', { amount: baht(deliveryWeek) }),
+      rule: t('Try a delivery limit of {amount} a week, inside Food.', { amount: baht(deliveryWeek) }),
     },
-    grab: { key: 'grab', title: t('Grab late at night'), icon: 'travel', color: CATEGORY.transport.color, rule: t('Late rides come from Transport. After 10 pm I show what’s left before you book.') },
+    grab: { key: 'grab', title: t('Grab late at night'), icon: 'travel', color: CATEGORY.transport.color, rule: t('Late rides come from Transport — check what’s left before you book.') },
     shopping: {
       key: 'shopping',
       title: t('Online shopping'),
       icon: 'shop',
       color: CATEGORY.shopping.color,
-      rule: t('Anything over ฿500 goes on a 24-hour wait list first. Still want it tomorrow? Go for it.'),
+      rule: t('Over ฿500? Wait 24 hours first. Still want it tomorrow? Go for it.'),
     },
-    coffee: { key: 'coffee', title: t('Coffee'), icon: 'food', color: CATEGORY.food.color, rule: t('Café coffee up to {amount} a week. Coffee at home doesn’t count.', { amount: baht(coffeeWeek) }) },
-    goingOut: { key: 'goingOut', title: t('Going out'), icon: 'fun', color: money.fun, rule: t('Nights out come from Fun money. On Friday I tell you what you can spend this weekend.') },
-    beauty: { key: 'beauty', title: t('Beauty'), icon: 'lipstick', color: CATEGORY.health_beauty.color, rule: t('Beauty buys come from Fun money, and restocks get planned — no surprise hauls.') },
+    coffee: { key: 'coffee', title: t('Coffee'), icon: 'food', color: CATEGORY.food.color, rule: t('Try café coffee up to {amount} a week. Coffee at home doesn’t count.', { amount: baht(coffeeWeek) }) },
+    goingOut: { key: 'goingOut', title: t('Going out'), icon: 'fun', color: money.fun, rule: t('Nights out come from Fun money — check it before the weekend.') },
+    beauty: { key: 'beauty', title: t('Beauty'), icon: 'lipstick', color: CATEGORY.health_beauty.color, rule: t('Beauty buys come from Fun money — plan restocks so there are no surprise hauls.') },
     snacks: {
       key: 'snacks',
       title: t('7-Eleven snacks'),
       icon: 'shop',
       color: CATEGORY.food.color,
-      rule: t('7-Eleven runs up to {amount} a week, inside Food. Every Sunday I show you the tally.', { amount: baht(snacksWeek) }),
+      rule: t('Try 7-Eleven runs up to {amount} a week, inside Food.', { amount: baht(snacksWeek) }),
     },
     bubbleTea: {
       key: 'bubbleTea',
       title: t('Bubble tea'),
       icon: 'food',
       color: money.fun,
-      rule: t('Bubble tea twice a week ({amount}) from Fun money. The third cup waits until next week.', { amount: baht(bubbleWeek) }),
+      rule: t('Try bubble tea twice a week ({amount}) from Fun money. The third cup can wait.', { amount: baht(bubbleWeek) }),
     },
     subscriptions: {
       key: 'subscriptions',
       title: t('Subscriptions'),
       icon: 'bill',
       color: money.fixed,
-      rule: t('Every payday I list your subscriptions and ask which ones you still use. One tap to drop one.'),
+      rule: t('Each payday, check your subscriptions and drop the ones you don’t use.'),
     },
     games: {
       key: 'games',
       title: t('Games & top-ups'),
       icon: 'fun',
       color: money.fun,
-      rule: t('Top-ups up to {amount} a month from Fun money. I ask once before you go over.', { amount: baht(gamesMonth) }),
+      rule: t('Try top-ups up to {amount} a month from Fun money.', { amount: baht(gamesMonth) }),
     },
     treating: {
       key: 'treating',
       title: t('Treating friends'),
       icon: 'gift',
       color: money.fun,
-      rule: t('A {amount} “treating” budget inside Fun money — pay for the table without the guilt.', { amount: baht(treatMonth) }),
+      rule: t('Keep {amount} for treating inside Fun money — pay for the table without the guilt.', { amount: baht(treatMonth) }),
     },
     sales: {
       key: 'sales',
       title: t('Sale days'),
       icon: 'shop',
       color: CATEGORY.shopping.color,
-      rule: t('Before 9.9, 11.11 and 12.12 I remind you of your goal and set a sale budget. Carts wait 24 hours.'),
+      rule: t('Before 9.9, 11.11 and 12.12, set a sale budget and look at your goal first. Carts can wait 24 hours.'),
     },
   };
   return leaks.map((k) => all[k]);

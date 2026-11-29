@@ -18,10 +18,10 @@ import { GlowBackground } from '@/components/glow/GlowBackground';
 type Step = { doing: string; found: string; ms: number };
 
 const HABIT: Record<MoneyStyle, (day: string) => string> = {
-  disappears: (day) => t('Your saving moves first thing {day} — before you can spend it', { day }),
+  disappears: (day) => t('Your saving goes {day} — before you can spend it', { day }),
   treat: () => t('Your payday treat is planned in fun money — no guilt'),
-  bills: (day) => t('Saving moves {day}, together with rent and bills', { day }),
-  save: (day) => t('I’ll move your saving for you {day}, every month', { day }),
+  bills: (day) => t('Saving goes {day}, together with rent and bills', { day }),
+  save: (day) => t('Your saving goes {day}, every month — I’ll help you set it up', { day }),
 };
 
 // Kip works out the plan from what the person said. Each line says what Kip is doing, then turns into what it
@@ -77,7 +77,7 @@ export default function SetupThinking() {
     const rules = leakRules(draft.leaks, i);
     if (rules.length) {
       out.push({
-        doing: t('Watching {things}', {
+        doing: t('Ideas for {things}', {
           things: rules
             .slice(0, 2)
             .map((x) => x.title.toLowerCase())
@@ -85,7 +85,7 @@ export default function SetupThinking() {
         }),
         found: rules
           .slice(0, 2)
-          .map((x) => (x.key === 'delivery' ? x.rule.split(',')[0].replace('A delivery budget of ', 'Delivery ') : x.key === 'shopping' ? t('Shopping over ฿500 waits 24 h') : x.rule.split('.')[0]))
+          .map((x) => x.rule.split(/\. | — /)[0].replace(/\.$/, ''))
           .join(' · '),
         ms: 1100,
       });

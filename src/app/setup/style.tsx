@@ -26,7 +26,7 @@ export default function SetupStyle() {
   return (
     <SetupScreen step={2} footer={<Button label={editing ? t('Update my plan') : t('Next')} disabled={!draft.moneyStyle} onPress={() => (editing ? router.back() : router.push('/setup/goal'))} />}>
       <KipSays>
-        {rich('No judging — this decides **when** I move your saving and **where** I nudge you.', undefined, (s) => (
+        {rich('No judging — it helps me plan **when** your saving goes and **what** to look out for.', undefined, (s) => (
           <Text style={{ fontFamily: fonts.semibold }}>{s}</Text>
         ))}
       </KipSays>
@@ -54,7 +54,7 @@ export default function SetupStyle() {
 
       {rules.length > 0 && (
         <View style={styles.rules}>
-          <Text style={styles.rulesHead}>{t('What I’ll do about it')}</Text>
+          <Text style={styles.rulesHead}>{t('Ideas that help')}</Text>
           <Text style={{ fontFamily: fonts.regular, fontSize: 12, color: colors.muted, marginTop: -2 }}>{t('Colour = the budget it comes from')}</Text>
           {rules.map((r) => (
             <View key={r.key} style={styles.rule}>
