@@ -10,14 +10,15 @@ const { results, OUT } = require('./kit.cjs');
   process.env.EXPECT = path.join(require('os').tmpdir(), 'heykip-expect.cjs');
   execSync(`node tests/bundle.cjs tests/e2e/expect.ts ${process.env.EXPECT}`, { cwd: root, stdio: 'inherit' });
   if (!process.env.SKIP_BUILD) execSync('npx expo export -p web', { cwd: root, stdio: 'ignore' });
-  const server = process.env.BASE ? null : spawn('node', [path.join(__dirname, 'serve.cjs'), path.join(root, 'dist'), '8765'], { stdio: 'ignore' });
+  const port = (process.env.BASE || 'http://localhost:8765').split(':').pop();
+  const server = process.env.OWN_SERVER || !process.env.BASE ? spawn('node', [path.join(__dirname, 'serve.cjs'), path.join(root, 'dist'), port], { stdio: 'ignore' }) : null;
   await new Promise((r) => setTimeout(r, 800));
   const { chromium } = require('playwright');
   const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
   const only = process.argv[2];
   try {
-    for (const part of ['setup', 'home', 'screens', 'textsize']) {
-      if (only && only !== part) continue;
+    // "people" (100 different people) is long, so it runs only when asked for: node tests/e2e/run.cjs people
+    for (const part of only ? [only] : ['setup', 'home', 'screens', 'textsize']) {
       const file = path.join(__dirname, part + '.cjs');
       if (fs.existsSync(file)) await require(file)(browser);
     }
