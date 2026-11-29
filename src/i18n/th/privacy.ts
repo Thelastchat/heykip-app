@@ -70,7 +70,7 @@ const th: Record<string, string> = {
     'จนกว่าจะลบเอง ลบทีละรายการ ลบรายจ่ายทั้งหมด หรือลบบัญชีได้ตลอดที่ โปรไฟล์ → ความเป็นส่วนตัวและข้อมูล',
   'Your rights': 'สิทธิ์ตามกฎหมาย',
   'Under Thailand’s PDPA you can see, correct, take a copy of, or delete your data, and take back your consent.': 'ตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล (PDPA) ขอดู แก้ไข ขอสำเนา หรือลบข้อมูล และถอนความยินยอมได้',
-  'Ask us at {email}. You can also complain to the Personal Data Protection Committee (PDPC).': 'ติดต่อเราได้ที่ {email} หรือร้องเรียนไปที่สำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล (สคส.)',
+  'Ask us first at {email}. If you’re still not happy, you can complain to the Personal Data Protection Committee (PDPC).': 'ติดต่อเราก่อนได้ที่ {email} ถ้ายังไม่พอใจ ร้องเรียนไปที่สำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล (สคส.) ได้',
   'Keeping it safe': 'ดูแลให้ปลอดภัย',
   'Encrypted connections, and every row is locked to your own account.': 'ส่งข้อมูลแบบเข้ารหัส และทุกรายการล็อกไว้ให้เฉพาะเจ้าของบัญชี',
   'If your data is ever leaked, we tell the PDPC within 72 hours, and tell you quickly if it could affect you.': 'ถ้าข้อมูลรั่วไหล เราจะแจ้ง สคส. ภายใน 72 ชั่วโมง และแจ้งให้รู้โดยเร็วถ้าอาจกระทบคุณ',

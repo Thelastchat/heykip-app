@@ -54,7 +54,7 @@ export function policySections(): PolicySection[] {
       title: t('Your rights'),
       lines: [
         t('Under Thailand’s PDPA you can see, correct, take a copy of, or delete your data, and take back your consent.'),
-        t('Ask us at {email}. You can also complain to the Personal Data Protection Committee (PDPC).', { email: PRIVACY_EMAIL }),
+        t('Ask us first at {email}. If you’re still not happy, you can complain to the Personal Data Protection Committee (PDPC).', { email: PRIVACY_EMAIL }),
       ],
     },
     {
