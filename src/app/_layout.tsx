@@ -61,7 +61,6 @@ function RootStack() {
           <Stack.Screen name="month" />
           <Stack.Screen name="calendar" />
           <Stack.Screen name="styles" />
-          <Stack.Screen name="kip-moods" />
           <Stack.Screen name="add" options={{ presentation: 'modal' }} />
           <Stack.Screen name="slips" options={{ presentation: 'modal' }} />
           <Stack.Screen name="goal-edit" options={{ presentation: 'modal' }} />
