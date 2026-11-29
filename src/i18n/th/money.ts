@@ -108,7 +108,6 @@ const th: Record<string, string> = {
   '{amt} left': 'เหลือ {amt}',
   Edit: 'แก้',
   'Changing a number? Kip rebalances the rest so your month still adds up.': 'เปลี่ยนตัวเลขไหน Kip เกลี่ยที่เหลือให้ เดือนนี้ยังลงตัวเหมือนเดิม',
-  ' Changing amounts and money styles is Plus.': ' ปรับยอดและเปลี่ยนสไตล์การเก็บเงินได้ใน Plus',
   'Leftovers go to your safety net': 'เงินเหลือเข้าเงินสำรอง',
   'Daily money you didn’t spend, and any of my bill guess you didn’t need — moved on payday.': 'เงินรายวันที่ไม่ได้ใช้ กับเงินที่ Kip กันไว้จ่ายบิลแต่ไม่ได้ใช้ — ย้ายให้ตอนเงินเดือนออก',
   'Starting split based on what Thai households spend (Ministry of Commerce, 2025), adjusted for one person. After your first month, I’ll match it to how you really spend.':
@@ -196,10 +195,10 @@ const th: Record<string, string> = {
   'Up to 3 goals, each with its own date — I plan them together.': 'ได้ถึง 3 เป้าหมาย แต่ละอันมีวันของตัวเอง — Kip วางแผนรวมให้',
 
   // ---------- Plus sheet (components/PlusSheet.tsx) ----------
-  'All 4 money styles — switch any time': 'สไตล์การเก็บเงินครบ 4 แบบ — เปลี่ยนได้ตลอด',
+  'Slip photos — Kip fills them in': 'ถ่ายสลิป ให้ Kip กรอกให้',
+  'Customize & locks · up to 3 goals': 'ปรับเองและล็อก · เป้าหมายได้ 3 อัน',
+  ' Changing amounts is Plus.': ' ปรับยอดได้ใน Plus',
   'Talk to Kip · “Can I buy this?”': 'คุยกับ Kip · “ซื้ออันนี้ไหวมั้ย?”',
-  'Payday auto-move & nudges': 'ย้ายเงินอัตโนมัติวันเงินเดือนออก + แจ้งเตือน',
-  'Customize & locks · 3 goals · slip photos': 'ปรับแผนและล็อก · 3 เป้าหมาย · ถ่ายสลิป',
   'Try free for 7 days': 'ลองฟรี 7 วัน',
   'Starting…': 'กำลังเริ่ม…',
   Yearly: 'รายปี',

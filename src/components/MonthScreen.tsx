@@ -336,7 +336,7 @@ export function MonthScreen({
 
         <Text style={styles.note}>
           {t('Changing a number? Kip rebalances the rest so your month still adds up.')}
-          {!isPlus ? t(' Changing amounts and money styles is Plus.') : ''}
+          {!isPlus ? t(' Changing amounts is Plus.') : ''}
         </Text>
         <RiseIn delay={260} style={styles.cardWrap}>
           <Glass radius={22} innerStyle={styles.leftovers}>

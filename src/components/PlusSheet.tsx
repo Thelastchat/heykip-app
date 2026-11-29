@@ -21,7 +21,7 @@ import { DragSheet } from '@/components/DragSheet';
 
 export type PlusFeature = 'talk' | 'customize' | 'automove' | 'goals';
 
-const perks = () => [t('All 4 money styles — switch any time'), t('Talk to Kip · “Can I buy this?”'), t('Payday auto-move & nudges'), t('Customize & locks · 3 goals · slip photos')];
+const perks = () => [t('Talk to Kip · “Can I buy this?”'), t('Slip photos — Kip fills them in'), t('Payday auto-move'), t('Customize & locks · up to 3 goals')];
 
 /** Apple's standard licence agreement: HeyKip uses it as its Terms of Use (App Review 3.1.2). */
 const TERMS = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';

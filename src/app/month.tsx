@@ -10,7 +10,7 @@ import { t } from '@/lib/i18n';
 import { useMonth } from '@/lib/month';
 
 // Your saving plan — where this month's money goes: saving first, then bills, then everyday spending.
-// Changing amounts and money styles is Plus; adding a bill stays free.
+// Changing amounts is Plus; adding a bill stays free.
 export default function YourMonth() {
   return <PlanScreen />;
 }
