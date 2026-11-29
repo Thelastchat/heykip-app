@@ -67,7 +67,7 @@ Never write month or day names yourself. Use the helpers from `@/lib/i18n`: `mon
 - Plurals: pick in code, translate both: `n === 1 ? t('{n} day') : t('{n} days', { n })` (Thai lines can be the same).
 - **Never call t() at the top level of a file** (module constants run before the language is loaded). Move it into the component/function, or use a getter: `{ key: 'food', get name() { return t('Food & drinks'); } }`. For arrays of labels at top level, keep the English there and call `t(item.label)` where it is shown — but then the English literal must also appear in a `t('...')` somewhere the checker can see, so prefer getters.
 - accessibilityLabel text should be translated too.
-- Don't translate: console logs, error codes, database values/keys, route names, the `kip-moods` debug screen.
+- Don't translate: console logs, error codes, database values/keys, route names.
 - Text coming from the database or the person (goal names, notes) is shown as-is.
 
 ## Your Thai dictionary file

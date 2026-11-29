@@ -20,7 +20,6 @@ const ROUTES = [
   '/styles',
   '/goal-new',
   '/goal-edit?id=g1',
-  '/kip-moods',
 ];
 
 /** Every piece of text that is cut off (ellipsis or clipped lines), and every one that runs past the phone's edge. */
