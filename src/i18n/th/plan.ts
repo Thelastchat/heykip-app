@@ -67,6 +67,8 @@ export default {
   'It uses money already set aside for bills, so nothing else changes.': 'ใช้เงินเผื่อบิลที่มีอยู่แล้ว ส่วนอื่นไม่เปลี่ยน',
   'The difference goes to {goal}.': 'ส่วนต่างไปเข้า {goal}',
   'See subscriptions': 'ดูค่าสมาชิก',
+  'This plan is {amt} more than your pay. Lower a budget, or update your pay in Profile.': 'แผนนี้ใช้เกินเงินเดือนไป {amt} ลองลดงบสักหมวด หรืออัปเดตเงินเดือนที่โปรไฟล์',
+  '{pay} is tight, so this plan covers the basics first. Saving starts when there’s room.': '{pay} ค่อนข้างตึง แผนนี้เลยดูแลเรื่องจำเป็นก่อน เริ่มเก็บเงินได้เมื่อมีที่เหลือ',
   '{amount} set aside this month': 'เดือนนี้กันไว้ {amount}',
   'Kip adds it to your bills when it starts': 'พอเริ่มจ่ายจริง Kip จะใส่เป็นบิลให้',
 };

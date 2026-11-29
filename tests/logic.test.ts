@@ -2,7 +2,7 @@
 // Each check is a rule that must ALWAYS hold — "every baht has a job", "food is never cut for a goal", … —
 // tried across random pay, rent, bills, payday, money style and 1–3 goals. A seeded random, so a failure repeats.
 import { keep as keepChat, restore as restoreChat } from '../src/lib/kipChat';
-import { funMinimum, livingFor, safetyNet, verdict, type Inputs, type Style } from '../src/lib/brain';
+import { fitLiving, funMinimum, isTight, livingFor, safetyNet, verdict, type Inputs, type Style } from '../src/lib/brain';
 import { addBill, addToMonth, billsTotal, CATEGORY, defaultFrom, lowerBudget, monthFrom, raiseBudget, removeBill, savingTotal, setGuess, spendingTotal, withStyle, type CatKey, type MonthBudget } from '../src/lib/budget';
 import { arrivals, assess, funRoom, goalTotal, planNew, replanOne, splitOf, withoutGoal, type GoalLite } from '../src/lib/goals';
 import { replanGoal } from '../src/lib/goalEdit';
@@ -1506,6 +1506,25 @@ for (let n = 0; n < 2000; n++) {
     const old = withPaidLog({ ...withAis, paidLog: [{ key: 'item:AIS', name: 'AIS', amount: 459, on: '2025-01-01' }] }, 'rent', true, start, now);
     check('Paid log: entries older than about a year are let go', !old.some((e) => e.on === '2025-01-01'), () => old);
   }
+}
+
+// ---------- Pay below the basics: the plan still fits the pay (29 Nov) ----------
+{
+  const cases: { income: number; rent: number; total: number; tight: boolean; same: boolean }[] = [];
+  for (let income = 1000; income <= 30000; income += 500)
+    for (const rent of [0, 2000, 3500, 6000]) {
+      const inp = { income, rent, bills: 1000, living: {}, goal: { type: 'monthly' as const, saved: 0, title: 'x', months: null, target: 0, monthly: 500 } };
+      if (income < rent + 1000) continue;
+      const m = monthFrom(inp, 'kip', null, 25, safetyNet(inp).target);
+      const L = livingFor(inp);
+      const same = m.spend.find((x) => x.key === 'food')!.amount === L.food;
+      cases.push({ income, rent, total: spendingTotal(m) + billsTotal(m) + savingTotal(m), tight: isTight(inp), same });
+    }
+  check('Fits pay: the plan never spends more than the pay', cases.every((c) => c.total <= c.income), () => cases.find((c) => c.total > c.income));
+  check('Fits pay: a tight month uses exactly the pay, nothing for saving', cases.filter((c) => c.tight).every((c) => c.total === c.income), () => cases.find((c) => c.tight && c.total !== c.income));
+  check('Fits pay: when pay covers the basics, Kip’s realistic numbers are unchanged', cases.filter((c) => !c.tight).every((c) => c.same), () => cases.find((c) => !c.tight && !c.same));
+  const f = fitLiving({ income: 3000, rent: 0, bills: 1000, living: {}, goal: { type: 'monthly', saved: 0, title: 'x', months: null, target: 0, monthly: 500 } });
+  check('Fits pay: ฿3,000 at home → ฿2,000 of living, food the biggest', f.food + f.transport + f.health + f.household === 2000 && f.food >= f.transport, () => f);
 }
 
 // ---------- Kip's chat comes back (kept on the phone, today only) ----------

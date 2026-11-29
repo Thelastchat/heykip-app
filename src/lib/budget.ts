@@ -1,6 +1,6 @@
 // "Your month": how this month's money is split, and how it re-balances when a budget changes.
 // The numbers come from Kip's brain (brain.ts): 1 saving first (goal + safety net), 2 bills, 3 living + fun by category.
-import { livingFor, plan as splitMonth, type Inputs, type Result } from '@/lib/brain';
+import { fitLiving, plan as splitMonth, type Inputs, type Result } from '@/lib/brain';
 import { t } from '@/lib/i18n';
 import type { BudgetStyle } from '@/lib/setup/draft';
 import { colors, money } from '@/theme';
@@ -152,7 +152,7 @@ export type MonthBudget = {
 
 /** Living costs + fun (+ learning and giving) as categories. */
 function categories(i: Inputs, r: Result, style: BudgetStyle): { key: CatKey; amount: number }[] {
-  const L = livingFor(i);
+  const L = fitLiving(i); // never more than the pay leaves after rent and bills
   if (style === 'savefirst') return [{ key: 'spend_freely', amount: r.living + r.fun + r.learn + r.give }];
   const shopping = Math.floor(r.fun / 2 / 10) * 10;
   return [

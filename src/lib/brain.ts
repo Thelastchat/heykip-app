@@ -65,6 +65,22 @@ export const livingTotal = (l: Living) => l.food + l.transport + l.health + l.ho
 /** Kip's realistic numbers, with anything the person changed on top. */
 export const livingFor = (i: Inputs): Living => ({ ...living(i.income, i.rent === 0), ...i.living });
 
+/** When pay can't cover rent, bills and realistic living costs (a student's ฿3,000, say), the plan still has to fit the
+ *  pay: every living cost shrinks by the same share to what's really there (฿10 steps, rounding to food). Nothing is
+ *  planned that isn't there — no saving, no fun money that month. Otherwise Kip's realistic numbers, unchanged. */
+export function fitLiving(i: Inputs): Living {
+  const L = livingFor(i);
+  const room = Math.max(0, i.income - i.rent - i.bills);
+  const total = livingTotal(L);
+  if (total <= room) return L;
+  const k = room / total;
+  const f = (n: number) => Math.floor((n * k) / 10) * 10;
+  const out = { food: f(L.food), transport: f(L.transport), health: f(L.health), household: f(L.household) };
+  return { ...out, food: out.food + (room - livingTotal(out)) };
+}
+/** Pay doesn't cover rent, bills and realistic living costs: the plan covers the basics first, saving waits. */
+export const isTight = (i: Inputs) => livingTotal(livingFor(i)) > Math.max(0, i.income - i.rent - i.bills);
+
 /** Below these, a month isn't really liveable — Kip warns. */
 export const LIVING_FLOOR: Living = { food: 4500, transport: 1000, health: 500, household: 500 };
 /** The floor for this person: living with family (no rent) eats at home most days. */
@@ -144,7 +160,7 @@ export type Result = {
 };
 
 export function plan(i: Inputs, style: Style, goalPerMonth?: number | null): Result {
-  const L = livingTotal(livingFor(i));
+  const L = livingTotal(fitLiving(i));
   const fixed = i.rent + i.bills;
   const S = safetyNet(i);
   const R = room(i);

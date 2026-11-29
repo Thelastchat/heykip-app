@@ -14,6 +14,7 @@ import { FormScroll } from '@/components/FormScroll';
 import { KeyboardSafe } from '@/components/KeyboardSafe';
 import { CatBadge } from '@/components/CatIcon';
 import { Kip } from '@/components/Kip';
+import { isTight } from '@/lib/brain';
 import { Glass } from '@/components/glow/Glass';
 import { GlowBackground } from '@/components/glow/GlowBackground';
 import { RiseIn, Ring, Squish } from '@/components/glow/motion';
@@ -149,6 +150,8 @@ export function MonthScreen({
   const spending = spendingTotal(month);
   const saving = savingTotal(month);
   const bills = billsTotal(month);
+  const overPay = Math.max(0, saving + bills + spending - month.income);
+  const tight = isTight(month.inputs);
   const goalAmount = month.goal.amount + month.goalExtra;
 
   const change = (key: CatKey, amount: number) => {
@@ -192,6 +195,18 @@ export function MonthScreen({
             <FlowPart flex={spending} color={glassA(0.78)} label={t('To spend')} amount={spending} delay={200} kind="plain" />
           </RiseIn>
           <Text style={styles.note}>{t('Every baht has a job: saving goes first, then bills, then what’s left is yours to spend.')}</Text>
+          {/* Pay that can't carry the plan, said plainly and kindly (never red): more than the pay, or only the basics. */}
+          {overPay > 0 ? (
+            <View style={styles.tight}>
+              <Kip mood="careful" size={28} plain />
+              <Text style={styles.tightText}>{t('This plan is {amt} more than your pay. Lower a budget, or update your pay in Profile.', { amt: baht(overPay) })}</Text>
+            </View>
+          ) : tight ? (
+            <View style={styles.tight}>
+              <Kip mood="happy" size={28} plain />
+              <Text style={styles.tightText}>{t('{pay} is tight, so this plan covers the basics first. Saving starts when there’s room.', { pay: baht(month.income) })}</Text>
+            </View>
+          ) : null}
         </View>
 
         {/* 1 · Saving first */}
@@ -1000,6 +1015,8 @@ const styles = themed(() =>
     big: { fontFamily: fonts.medium, fontSize: 46, letterSpacing: -2, lineHeight: 52, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 4 },
     flowBar: { flexDirection: 'row', gap: 3, height: 54, marginHorizontal: 18, marginTop: 18, borderRadius: 18, overflow: 'hidden' },
     note: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted, paddingHorizontal: 22, marginTop: 10 },
+    tight: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 18, marginTop: 12, padding: 12, borderRadius: 18, backgroundColor: glassA(0.6) },
+    tightText: { flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.ink },
     sectionTitle: { fontFamily: fonts.medium, fontSize: 17, color: colors.ink },
     nDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
     cardWrap: { paddingHorizontal: 18 },
