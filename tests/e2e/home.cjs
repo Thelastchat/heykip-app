@@ -159,6 +159,33 @@ module.exports = async function homeTests(browser) {
     await page.close();
   });
 
+  scenario('Everyday · a changing bill asks what it came to');
+  await safely(async () => {
+    const { db } = person({ rent: 0 });
+    db.profiles[0].budget = X.addBill(db.profiles[0].budget, 'ค่าไฟ', 350).month;
+    const page = await open(browser, { db });
+    const before = await screenText(page);
+    await check(page, 'Changing bill: shows “about ฿350” before it’s paid', /about ฿350/.test(before), () => before.slice(-600));
+    const slider = page.getByRole('slider', { name: 'Slide to mark paid' }).first();
+    await slider.scrollIntoViewIfNeeded();
+    await drag(page, slider, 300);
+    await page.waitForTimeout(600);
+    const ask = await screenText(page);
+    await check(page, 'Changing bill: sliding asks how much it was', /How much was ค่าไฟ this month\?/.test(ask), () => ask.slice(-600));
+    await check(page, 'Changing bill: not ticked off until the amount is in', !(db.profiles[0].budget.paid?.keys ?? []).includes('item:ค่าไฟ'), () => db.profiles[0].budget.paid);
+    const field = page.getByLabel('How much was ค่าไฟ this month?');
+    await field.fill('480');
+    const more = await screenText(page);
+    await check(page, 'Changing bill: says ฿130 more comes out of this month', /฿130 more than planned/.test(more), () => more.slice(-400));
+    await page.getByRole('button', { name: 'Mark paid' }).click();
+    await page.waitForTimeout(600);
+    const log = db.profiles[0].budget.paidLog ?? [];
+    await check(page, 'Changing bill: saved as paid with what it really came to', (db.profiles[0].budget.paid?.keys ?? []).includes('item:ค่าไฟ') && log.some((e) => e.key === 'item:ค่าไฟ' && e.actual === 480), () => log);
+    const after = await screenText(page);
+    await check(page, 'Changing bill: the paid card shows ฿480', /฿480/.test(after), () => after.slice(-600));
+    await page.close();
+  });
+
   // ---------- 5. History ----------
   scenario('Everyday · delete a spend in History');
   await safely(async () => {

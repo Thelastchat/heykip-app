@@ -2,7 +2,7 @@
 // and the numbers Kip talks about. Spending comes from logged transactions (none yet = a fresh month).
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { spendingTotal, type CatKey, type MonthBudget } from '@/lib/budget';
+import { billDiffSince, spendingTotal, type CatKey, type MonthBudget } from '@/lib/budget';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
@@ -68,7 +68,9 @@ export function budgetKey(dbKey: string, month: MonthBudget | null): CatKey | 'b
 export function monthNumbers(month: MonthBudget | null, spent: Spent, now = new Date()) {
   const P = period(month?.payday ?? null, now);
   const added = addedThisCycle(month, spent, now);
-  const spendBudget = month ? spendingTotal(month) + added.extra + added.cover : 0;
+  // A changing bill that came to more than planned takes the extra from this month's spending; less gives it back.
+  const billDiff = billDiffSince(month, P.start);
+  const spendBudget = month ? Math.max(0, spendingTotal(month) + added.extra + added.cover + billDiff) : 0;
   // What the weekly sweep sent to the goal counts as used: it's no longer spending money.
   const used = spent.total + (month?.swept?.[periodKey(month.payday, now)] ?? 0);
   const leftMonth = Math.max(0, spendBudget - used);
@@ -83,7 +85,7 @@ export function monthNumbers(month: MonthBudget | null, spent: Spent, now = new 
   // What each day after today gets now (the days ahead carry today's extra).
   const daysAfter = P.daysLeft - 1;
   const dailyAfter = daysAfter > 0 ? Math.max(0, Math.round(leftMonth / daysAfter / 10) * 10) : 0;
-  return { P, spendBudget, leftMonth, dailyToday, leftToday, pace, overToday, overMonth, leftAtStart, daysAfter, dailyAfter, extraIn: added.extra };
+  return { P, spendBudget, leftMonth, dailyToday, leftToday, pace, overToday, overMonth, leftAtStart, daysAfter, dailyAfter, extraIn: added.extra, billDiff };
 }
 
 /**

@@ -19,7 +19,7 @@ import { Glass } from '@/components/glow/Glass';
 import { GlowBackground } from '@/components/glow/GlowBackground';
 import { RiseIn, Ring, Squish } from '@/components/glow/motion';
 import { BillGlyph, billTint } from '@/components/home/BillStack';
-import { BILL_TYPES, dueLabel, editBill, guessType, monthsToDue, nextDue, typeName, typeOf, yearlySetAside } from '@/lib/everymonth';
+import { BILL_TYPES, dueLabel, editBill, guessType, monthsToDue, nextDue, typeName, typeOf, variesOf, yearlySetAside } from '@/lib/everymonth';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Button } from '@/components/ui';
 import {
@@ -251,7 +251,7 @@ export function MonthScreen({
                   sub={
                     b.yearly
                       ? t('{type} · every year, due {month} · {total}', { type: typeName(typeOf(b)), month: dueLabel(b.yearly.due), total: baht(b.yearly.total) })
-                      : t('{type} · monthly', { type: typeName(typeOf(b)) })
+                      : variesOf(b) ? t('{type} · changes each month', { type: typeName(typeOf(b)) }) : t('{type} · monthly', { type: typeName(typeOf(b)) })
                   }
                   amount={b.yearly ? t('{amount}/mo', { amount: baht(b.amount) }) : baht(b.amount)}
                   divider
@@ -754,6 +754,8 @@ function AddBill({
   const [type, setType] = useState<BillType | null>(isRent ? 'rent' : (old?.type ?? (old ? guessType(old.name) : null)));
   const [name, setName] = useState(isRent ? t('Rent') : (old?.name ?? ''));
   const [yearly, setYearly] = useState(!!old?.yearly);
+  // Same amount every month, or changes (electricity, water): by type until the person picks.
+  const [variesPick, setVariesPick] = useState<boolean | null>(old?.varies ?? null);
   const [amount, setAmount] = useState<number | null>(isRent ? month.bills.rent : old ? (old.yearly ? old.yearly.total : old.amount) : null);
   const [sure, setSure] = useState(false);
   // Due day and reminder (approved mockup): none until you pick one.
@@ -767,6 +769,8 @@ function AddBill({
   const [dueMonth, setDueMonth] = useState(old?.yearly ? Number(old.yearly.due.slice(5)) - 1 : (now.getMonth() + 3) % 12);
   const due = nextDue(dueMonth, now);
   const kind = type ?? (name.trim() ? guessType(name) : 'other');
+  const varies = !isRent && !yearly && (variesPick ?? kind === 'utilities');
+  const variesChanged = !!old && !isRent && varies !== variesOf(old);
   // A yearly item sets aside what still has to be ready over the months left; that's what the month carries.
   // Editing a yearly bill without touching its total or month keeps what it sets aside now.
   const sameYearly = !!old?.yearly && yearly && amount === old.yearly.total && due === old.yearly.due;
@@ -779,6 +783,7 @@ function AddBill({
           type: isRent ? undefined : kind,
           yearly: isRent ? undefined : yearly ? (sameYearly ? old!.yearly : { total: amount, due, since: isoDay(now) }) : null,
           due: dueChanged ? dueOut : undefined,
+          varies: variesChanged ? varies : undefined,
         })
       : null;
   const preview = editing
@@ -792,7 +797,7 @@ function AddBill({
       : null;
   const changed =
     editing &&
-    (dueChanged || isRent
+    (dueChanged || variesChanged || isRent
       ? amount !== month.bills.rent
       : !!old && (name.trim() !== old.name || kind !== (old.type ?? guessType(old.name)) || yearly !== !!old.yearly || perMonth !== old.amount || (yearly && !sameYearly)));
   /** A reminder needs the phone's permission: asked once, when it's first set. */
@@ -882,6 +887,17 @@ function AddBill({
           ))}
         </ScrollView>
       )}
+      {!isRent && !yearly && (
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {[false, true].map((v) => (
+            <Pressable key={String(v)} onPress={() => setVariesPick(v)} style={[styles.pill2, varies === v && styles.pill2On]} accessibilityRole="radio" accessibilityState={{ selected: varies === v }}>
+              <Text style={{ fontFamily: varies === v ? fonts.semibold : fonts.medium, fontSize: 14, color: varies === v ? colors.onAccent : colors.ink }}>
+                {v ? t('Changes each month') : t('Same every month')}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
       <DuePicker day={day} remind={remind} yearlyMonth={yearly ? dueMonth : null} onDay={setDay} onRemind={setRemind} />
       {editing && edit && edit.freed > 0 && (
         <View style={styles.takeBox}>
@@ -942,7 +958,7 @@ function AddBill({
           onPress={() => {
             if (!amount) return;
             ask();
-            onAdd(name.trim(), perMonth, { type: kind, ...(yearly ? { yearly: { total: amount, due, since: isoDay(now) } } : {}), ...(dueOut ?? {}) });
+            onAdd(name.trim(), perMonth, { type: kind, ...(yearly ? { yearly: { total: amount, due, since: isoDay(now) } } : {}), ...(dueOut ?? {}), ...(variesPick !== null && !yearly ? { varies: variesPick } : {}) });
           }}
         />
       )}

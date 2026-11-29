@@ -117,7 +117,8 @@ export type BillType = 'rent' | 'utilities' | 'phone' | 'internet' | 'streaming'
 /** A bill's reminder: 9:00 the day before, on the day, or none. */
 export type Remind = 'before' | 'day' | 'off';
 /** day: due on this day of the month (31 = the last day); remind: when the phone reminds you. */
-export type BillItem = { name: string; amount: number; type?: BillType; yearly?: { total: number; due: string; since: string }; day?: number; remind?: Remind };
+/** varies: a bill that's a different amount every month (electricity, water). Unset = by its type (see variesOf). */
+export type BillItem = { name: string; amount: number; type?: BillType; yearly?: { total: number; due: string; since: string }; day?: number; remind?: Remind; varies?: boolean };
 
 export type MonthBudget = {
   v: 2;
@@ -230,7 +231,8 @@ function keepOwn(m: MonthBudget, own: { key: CatKey; amount: number }): MonthBud
 }
 
 /** A bill ticked paid: its key (rent / item:<name>), name, amount and the day (YYYY-MM-DD, the phone's time). */
-export type PaidEntry = { key: string; name: string; amount: number; on: string };
+/** actual: what a changing bill really came to this time, when it wasn't the plan's amount. */
+export type PaidEntry = { key: string; name: string; amount: number; on: string; actual?: number };
 
 const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -238,7 +240,7 @@ const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSta
  * The paid-bill history after ticking `key` paid (or unticking it): a tick adds today's entry, an untick takes back
  * this cycle's entry for that bill (a mistaken tap leaves no trace). At most 80 entries, none older than 400 days.
  */
-export function withPaidLog(m: MonthBudget, key: string, paid: boolean, cycleStart: Date, now = new Date()): PaidEntry[] {
+export function withPaidLog(m: MonthBudget, key: string, paid: boolean, cycleStart: Date, now = new Date(), actual?: number): PaidEntry[] {
   const since = dayOf(new Date(now.getTime() - 400 * 86_400_000));
   let log = (m.paidLog ?? []).filter((e) => e.on >= since);
   const start = dayOf(cycleStart);
@@ -246,13 +248,24 @@ export function withPaidLog(m: MonthBudget, key: string, paid: boolean, cycleSta
     if (!log.some((e) => e.key === key && e.on >= start)) {
       const item = key.startsWith('item:') ? (m.bills.items ?? []).find((b) => `item:${b.name}` === key) : null;
       const amount = key === 'rent' ? m.bills.rent : item ? (item.yearly ? item.yearly.total : item.amount) : 0;
-      if (key === 'rent' || item) log = [...log, { key, name: key === 'rent' ? 'rent' : item!.name, amount, on: dayOf(now) }];
+      const real = actual !== undefined && Math.round(actual) !== amount ? { actual: Math.max(0, Math.round(actual)) } : {};
+      if (key === 'rent' || item) log = [...log, { key, name: key === 'rent' ? 'rent' : item!.name, amount, on: dayOf(now), ...real }];
     }
   } else {
     const i = log.map((e) => e.key === key && e.on >= start).lastIndexOf(true);
     if (i >= 0) log = log.filter((_, j) => j !== i);
   }
   return log.slice(-80);
+}
+
+/**
+ * Changing bills this pay cycle: what the plan set aside minus what they really came to. Above 0 = money back to this
+ * month's spending; below 0 = the extra comes out of it. Only bills paid since `cycleStart` with a real amount count.
+ */
+export function billDiffSince(m: MonthBudget | null, cycleStart: Date): number {
+  if (!m?.paidLog) return 0;
+  const start = dayOf(cycleStart);
+  return m.paidLog.filter((e) => e.on >= start && e.actual !== undefined).reduce((a, e) => a + (e.amount - e.actual!), 0);
 }
 
 /** What any re-plan keeps: the "always" choice, bills marked paid, this cycle's payday move, covers, the goal split. */

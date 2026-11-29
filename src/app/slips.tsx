@@ -27,7 +27,7 @@ import { useAuth } from '@/lib/auth';
 import { budgetKey, monthNumbers, period, periodKey, useHome } from '@/lib/home';
 import { addBill, withPaidLog, type MonthBudget } from '@/lib/budget';
 import { loadCatchUp, type CatchRow } from '@/lib/catchup';
-import { matchBill, type BillMatch } from '@/lib/everymonth';
+import { matchBill, type BillMatch, variesOf } from '@/lib/everymonth';
 import { dayShort, monthShort, rich, t } from '@/lib/i18n';
 import { ICON3D } from '@/lib/icons3d';
 import { DB_CAT_NAME, dbCatIcon, IN_CAT_NAME, inCatIcon, type DbCat, type InCat } from '@/lib/kip';
@@ -234,7 +234,11 @@ export default function Slips() {
       if (willPay.length) {
         const start = period(m.payday).start;
         let log = m.paidLog;
-        for (const b of willPay) log = withPaidLog({ ...m, paidLog: log }, b.key, true, start);
+        // A changing bill (electricity, water) paid by slip: the slip says what it really came to.
+        for (const b of willPay) {
+          const item = (m.bills.items ?? []).find((x) => `item:${x.name}` === b.key);
+          log = withPaidLog({ ...m, paidLog: log }, b.key, true, start, new Date(), item && variesOf(item) ? b.amount : undefined);
+        }
         m = { ...m, paid: { period: pk, keys: [...new Set([...paidKeys, ...willPay.map((b) => b.key)])] }, paidLog: log };
       }
       await saveMonth(m);

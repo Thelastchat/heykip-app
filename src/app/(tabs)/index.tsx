@@ -35,7 +35,8 @@ import { cover as coverMonth, moveSaving, savingMoved, savingThisCycle } from '@
 import { BankSheet } from '@/components/goals/BankSheet';
 import { BANKS, needsRenew, saveBankTransfer, type BankKey } from '@/lib/bankTransfer';
 import { arrivals, MAX_GOALS, splitOf } from '@/lib/goals';
-import { dueLabel, guessType, monthsToDue, readyOf, rollYearly, typeName, typeOf } from '@/lib/everymonth';
+import { dueLabel, guessType, monthsToDue, readyOf, rollYearly, typeName, typeOf, variesOf } from '@/lib/everymonth';
+import { BillAmountSheet } from '@/components/home/BillAmountSheet';
 import { liteOf } from '@/components/goals/bits';
 import { GoalCard } from '@/components/goals/GoalCard';
 import { CAT_ICON3D, ICON3D, type Icon3D } from '@/lib/icons3d';
@@ -50,7 +51,7 @@ import { recapFor, type Recap, type Suggestion } from '@/lib/recap';
 import { RecapSheet } from '@/components/home/RecapSheet';
 import { paceOf } from '@/lib/pace';
 import { typeInfo } from '@/lib/setup/goalTypes';
-import { dayInMonth, monthYear, monthsFromNow, ordinal, parseDay, shortName } from '@/lib/setup/plan';
+import { dayInMonth, isoDay, monthYear, monthsFromNow, ordinal, parseDay, shortName } from '@/lib/setup/plan';
 import { supabase } from '@/lib/supabase';
 import { cancelSub, subsOf, subsTotal, type FreedTo, type Renewal } from '@/lib/subscriptions';
 import { sweptIn, withSweep } from '@/lib/sweep';
@@ -569,21 +570,37 @@ export default function Home() {
                 note: t('{ready} of {total} ready', { ready: baht(readyOf(b, now)), total: baht(b.yearly.total) }),
                 perMonth: true,
               }
-            : { sub: t('{type} · monthly', { type: typeName(typeOf(b)) }) }),
+            : { sub: variesOf(b) ? t('Changes each month') : t('{type} · monthly', { type: typeName(typeOf(b)) }) }),
+          varies: variesOf(b),
+          // what it really came to this cycle, when that wasn't the plan's amount
+          actual: (month.paidLog ?? []).filter((e) => e.key === `item:${b.name}` && e.on >= isoDay(P.start) && e.actual !== undefined).at(-1)?.actual,
         })),
         ...(month.bills.guess > 0 ? [{ key: 'guess', name: t('Other bills'), amount: month.bills.guess, estimate: true }] : []),
       ].map((b) => ({ ...b, paid: paidKeys.includes(b.key), due: dueNext.get(b.key) ?? null }))
     : [];
-  function setPaid(key: string, paid: boolean, quiet = false) {
+  // A bill that changes every month asks what it really came to before it's ticked off.
+  const [asking, setAsking] = useState<{ key: string; name: string; planned: number } | null>(null);
+  function setPaid(key: string, paid: boolean, quiet = false, actual?: number) {
     if (!month) return;
+    const askFor = paid && actual === undefined && !quiet ? bills.find((b) => b.key === key && b.varies) : undefined;
+    if (askFor) return setAsking({ key, name: askFor.name, planned: askFor.amount });
     const keys = new Set(paidKeys);
     if (paid) keys.add(key);
     else keys.delete(key);
     // A yearly item paid in (or after) the month it's due starts its next year: due again in a year, total ÷ 12 a month.
     const item = (month.bills.items ?? []).find((b) => `item:${b.name}` === key);
     const base = paid && item?.yearly && monthsToDue(item.yearly.due, now) <= 1 ? rollYearly(month, item.name, now) : month;
-    save({ ...base, paid: { period: pk, keys: [...keys] }, paidLog: withPaidLog(month, key, paid, P.start, now) } as MonthBudget);
-    if (paid && !quiet) flash(t('{name} marked paid', { name: bills.find((b) => b.key === key)?.name ?? t('Bill') }));
+    save({ ...base, paid: { period: pk, keys: [...keys] }, paidLog: withPaidLog(month, key, paid, P.start, now, actual) } as MonthBudget);
+    const name = bills.find((b) => b.key === key)?.name ?? t('Bill');
+    const d = actual !== undefined ? actual - (bills.find((b) => b.key === key)?.amount ?? actual) : 0;
+    if (paid && !quiet)
+      flash(
+        d > 0
+          ? t('{name} paid · {amt} more, taken from this month’s spending', { name, amt: baht(d) })
+          : d < 0
+            ? t('{name} paid · {amt} back to this month’s spending', { name, amt: baht(-d) })
+            : t('{name} marked paid', { name }),
+      );
   }
 
   // Left to spend: whatever is going faster than plan comes first, so it's never hidden off-screen.
@@ -904,7 +921,19 @@ export default function Home() {
           <RiseIn delay={480} style={{ paddingHorizontal: 20 }}>
             <View ref={tourSpot('bills')} collapsable={false}>
               <Section title={t('Monthly bills')} right={t('{n} of {total} paid', { n: bills.filter((b) => b.paid).length, total: bills.length })} inset={false} />
-              <BillStack bills={bills} onPaid={setPaid} subs={subsLine} />
+              <BillStack bills={bills} onPaid={(k, p) => setPaid(k, p)} subs={subsLine} />
+              {asking && (
+                <BillAmountSheet
+                  name={asking.name}
+                  planned={asking.planned}
+                  onClose={() => setAsking(null)}
+                  onPaid={(actual) => {
+                    const k = asking.key;
+                    setAsking(null);
+                    setPaid(k, true, false, actual);
+                  }}
+                />
+              )}
             </View>
           </RiseIn>
         )}

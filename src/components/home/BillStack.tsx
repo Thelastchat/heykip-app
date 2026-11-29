@@ -27,6 +27,9 @@ export type Bill = {
   sub?: string;
   note?: string;
   perMonth?: boolean;
+  /** a different amount every month (electricity, water): "about ฿350" until paid, then what it really came to */
+  varies?: boolean;
+  actual?: number;
   /** When it's due next (bills with a due day): days 0 = today, below 0 = late. */
   due?: { date: Date; days: number } | null;
 };
@@ -203,7 +206,13 @@ export function BillStack({ bills, onPaid, subs }: { bills: Bill[]; onPaid: (key
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
                     <Text style={[styles.amt, b.paid && styles.done, dark && styles.onDark]}>
-                      {b.estimate && !b.paid ? t('about {amount}', { amount: baht(b.amount) }) : b.perMonth ? t('{amount}/mo', { amount: baht(b.amount) }) : baht(b.amount)}
+                      {(b.estimate || b.varies) && !b.paid
+                        ? t('about {amount}', { amount: baht(b.amount) })
+                        : b.paid && b.actual !== undefined
+                          ? baht(b.actual)
+                          : b.perMonth
+                            ? t('{amount}/mo', { amount: baht(b.amount) })
+                            : baht(b.amount)}
                     </Text>
                     {b.note && !b.paid && !isOpen ? <Text style={[styles.sub, styles.onColor, dark && styles.onDarkSub]}>{b.note}</Text> : null}
                     {/* An open bill can be edited (approved mockup): rename, amount, how often — in Your month's sheet */}
@@ -285,6 +294,8 @@ function SlideToPay({ onDone }: { onDone: () => void }) {
   const done = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setTimeout(onDone, 250);
+    // Still here a moment later (a changing bill's "how much?" was closed): slide back.
+    setTimeout(() => (x.value = withSpring(0, { damping: 14 })), 900);
   };
   const pan = Gesture.Pan()
     .activeOffsetX([-6, 6])

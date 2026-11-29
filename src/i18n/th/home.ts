@@ -484,6 +484,17 @@ const th: Record<string, string> = {
   'Notifications are off for HeyKip in iPhone Settings.': 'การแจ้งเตือนของ HeyKip ปิดอยู่ในการตั้งค่า iPhone',
   'Open Settings': 'เปิดการตั้งค่า',
   'Over budget': 'เกินงบ',
+  // Bills that change every month (29 Nov)
+  '{type} · changes each month': '{type} · ยอดเปลี่ยนทุกเดือน',
+  '{name} paid · {amt} more, taken from this month’s spending': 'จ่าย {name} แล้ว · เกินมา {amt} หักจากเงินใช้เดือนนี้',
+  '{name} paid · {amt} back to this month’s spending': 'จ่าย {name} แล้ว · เหลือ {amt} คืนเข้าเงินใช้เดือนนี้',
+  'Changes each month': 'ยอดเปลี่ยนทุกเดือน',
+  'How much was {name} this month?': '{name} เดือนนี้เท่าไหร่?',
+  'The plan set aside {amount}.': 'แผนกันไว้ {amount}',
+  '{amt} more than planned. It comes out of this month’s spending money.': 'เกินแผนมา {amt} จะหักจากเงินใช้เดือนนี้',
+  '{amt} less than planned. It goes back to this month’s spending money.': 'น้อยกว่าแผน {amt} คืนเข้าเงินใช้เดือนนี้',
+  'Right on plan.': 'ตรงตามแผนเป๊ะ',
+  'Mark paid': 'จ่ายแล้ว',
 };
 
 export default th;

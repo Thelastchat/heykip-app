@@ -3,13 +3,13 @@
 // tried across random pay, rent, bills, payday, money style and 1–3 goals. A seeded random, so a failure repeats.
 import { keep as keepChat, restore as restoreChat } from '../src/lib/kipChat';
 import { fitLiving, funMinimum, isTight, livingFor, safetyNet, verdict, type Inputs, type Style } from '../src/lib/brain';
-import { addBill, addToMonth, billsTotal, CATEGORY, defaultFrom, lowerBudget, monthFrom, raiseBudget, removeBill, savingTotal, setGuess, spendingTotal, withStyle, type CatKey, type MonthBudget } from '../src/lib/budget';
+import { addBill, addToMonth, billDiffSince, billsTotal, CATEGORY, defaultFrom, lowerBudget, monthFrom, raiseBudget, removeBill, savingTotal, setGuess, spendingTotal, withStyle, type CatKey, type MonthBudget } from '../src/lib/budget';
 import { arrivals, assess, funRoom, goalTotal, planNew, replanOne, splitOf, withoutGoal, type GoalLite } from '../src/lib/goals';
 import { replanGoal } from '../src/lib/goalEdit';
 import { monthNumbers, overCover, period, periodAt, streakOf, type Spent } from '../src/lib/home';
 import { checkParts, paydayMoves, paydayShares, savingThisCycle, splitIn } from '../src/lib/moneyin';
 import { replan } from '../src/lib/replan';
-import { guessType, matchBill, monthsToDue, nextDue, readyOf, rollYearly, yearlySetAside } from '../src/lib/everymonth';
+import { guessType, matchBill, monthsToDue, nextDue, readyOf, rollYearly, variesOf, yearlySetAside } from '../src/lib/everymonth';
 import { isoDay, dayInMonth } from '../src/lib/setup/plan';
 import { catchUpRows } from '../src/lib/catchup';
 import { paceOf } from '../src/lib/pace';
@@ -1506,6 +1506,29 @@ for (let n = 0; n < 2000; n++) {
     const old = withPaidLog({ ...withAis, paidLog: [{ key: 'item:AIS', name: 'AIS', amount: 459, on: '2025-01-01' }] }, 'rent', true, start, now);
     check('Paid log: entries older than about a year are let go', !old.some((e) => e.on === '2025-01-01'), () => old);
   }
+}
+
+// ---------- Bills that change every month (29 Nov) ----------
+{
+  const base = monthFrom({ income: 20000, rent: 5000, bills: 1000, living: {}, goal: { type: 'monthly', saved: 0, title: 'x', months: null, target: 0, monthly: 500 } }, 'kip', null, 25, 30000);
+  const m0 = addBill(base, 'ค่าไฟ', 350).month;
+  const start = new Date(2026, 10, 25);
+  const now = new Date(2026, 10, 29, 12);
+  const elec = (m0.bills.items ?? []).find((b) => b.name === 'ค่าไฟ')!;
+  check('Changing bills: electricity changes each month by default, Netflix and yearly bills don’t', variesOf(elec) && !variesOf({ name: 'Netflix' }) && !variesOf({ name: 'ค่าไฟ', yearly: { total: 1, due: '2027-01', since: '2026-11-29' } }), () => elec);
+  check('Changing bills: the person’s own pick wins', !variesOf({ ...elec, varies: false }) && variesOf({ name: 'ค่าโทรศัพท์', type: 'phone', varies: true }), () => 'pick');
+  const more = { ...m0, paidLog: withPaidLog(m0, 'item:ค่าไฟ', true, start, now, 480) };
+  const less = { ...m0, paidLog: withPaidLog(m0, 'item:ค่าไฟ', true, start, now, 300) };
+  const same = { ...m0, paidLog: withPaidLog(m0, 'item:ค่าไฟ', true, start, now, 350) };
+  check('Changing bills: ฿480 against ฿350 takes ฿130 from this month', billDiffSince(more, start) === -130, () => billDiffSince(more, start));
+  check('Changing bills: ฿300 against ฿350 gives ฿50 back', billDiffSince(less, start) === 50, () => billDiffSince(less, start));
+  check('Changing bills: the plan’s own amount changes nothing', billDiffSince(same, start) === 0 && same.paidLog!.at(-1)!.actual === undefined, () => same.paidLog);
+  const spent = { total: 0, today: 0 } as never;
+  const a = monthNumbers(m0, spent, now), b = monthNumbers(more, spent, now), c = monthNumbers(less, spent, now);
+  check('Changing bills: Left this month follows what the bill really came to', b.leftMonth === a.leftMonth - 130 && c.leftMonth === a.leftMonth + 50, () => [a.leftMonth, b.leftMonth, c.leftMonth]);
+  check('Changing bills: last cycle’s difference doesn’t count this cycle', billDiffSince(more, new Date(2026, 11, 25)) === 0, () => 'next');
+  const undone = { ...more, paidLog: withPaidLog(more, 'item:ค่าไฟ', false, start, now) };
+  check('Changing bills: unticking takes the difference back out', billDiffSince(undone, start) === 0, () => undone.paidLog);
 }
 
 // ---------- Pay below the basics: the plan still fits the pay (29 Nov) ----------

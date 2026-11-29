@@ -98,10 +98,13 @@ export type BillEdit = { month: MonthBudget; fromGuess: number; fromFun: number;
  * places as a new bill (Kip's guess, then fun money, then the goal); less goes back to the goal, like removing a bill.
  * Null when the extra doesn't fit the month — never an overspent plan.
  */
+/** A bill that's a different amount every month: electricity and water unless the person says otherwise. */
+export const variesOf = (b: Pick<BillItem, 'name' | 'type' | 'varies'> & { yearly?: unknown }) => !b.yearly && (b.varies ?? typeOf(b) === 'utilities');
+
 export function editBill(
   m: MonthBudget,
   which: number | 'rent',
-  next: { perMonth: number; name?: string; type?: BillType; yearly?: BillItem['yearly'] | null; due?: { day: number; remind: Remind } | null },
+  next: { perMonth: number; name?: string; type?: BillType; yearly?: BillItem['yearly'] | null; due?: { day: number; remind: Remind } | null; varies?: boolean },
 ): BillEdit | null {
   const items = [...(m.bills.items ?? [])];
   const was = which === 'rent' ? m.bills.rent : items[which]?.amount;
@@ -127,7 +130,7 @@ export function editBill(
   } else {
     const old = items[which];
     const name = uniqueBillName(month, (next.name ?? old.name).trim().slice(0, 40) || old.name, which);
-    const item: BillItem = { ...old, name, amount: now, ...(next.type ? { type: next.type } : {}) };
+    const item: BillItem = { ...old, name, amount: now, ...(next.type ? { type: next.type } : {}), ...(next.varies !== undefined ? { varies: next.varies } : {}) };
     if (next.yearly === null) delete item.yearly;
     else if (next.yearly) item.yearly = next.yearly;
     if (next.due === null) {
@@ -151,7 +154,7 @@ export function editBill(
 
 export type SlipLike = { name: string; amount: number; category: string; money: 'in' | 'out'; at?: Date };
 /** paid = this slip pays a bill in the plan (tick it off); new = a bill Kip hasn't seen (offer to add it). */
-export type BillMatch = { kind: 'paid'; key: string; name: string } | { kind: 'new'; name: string; amount: number; type: BillType };
+export type BillMatch = { kind: 'paid'; key: string; name: string; amount: number } | { kind: 'new'; name: string; amount: number; type: BillType };
 
 const BILL_CATS = ['home_bills', 'installments'];
 const near = (a: number, b: number) => b > 0 && Math.abs(a - b) <= Math.max(20, b * 0.05);
@@ -184,7 +187,7 @@ export function matchBill(slip: SlipLike, m: MonthBudget, paidKeys: string[], ta
   if (cycleStart && slip.at && slip.at < cycleStart)
     return find(plan) ? null : isBill ? { kind: 'new', name: slip.name.trim() || t('New bill'), amount: Math.round(slip.amount), type: guessType(slip.name) } : null;
   const hit = find(plan.filter((b) => !paidKeys.includes(b.key) && !taken.has(b.key)));
-  if (hit) return { kind: 'paid', key: hit.key, name: hit.name };
+  if (hit) return { kind: 'paid', key: hit.key, name: hit.name, amount: Math.round(slip.amount) };
   if (!isBill) return null;
   return { kind: 'new', name: slip.name.trim() || t('New bill'), amount: Math.round(slip.amount), type: guessType(slip.name) };
 }
