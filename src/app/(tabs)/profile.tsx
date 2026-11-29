@@ -186,7 +186,7 @@ export default function Profile() {
     <View style={{ flex: 1 }}>
       <GlowBackground />
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 180, gap: 16 }} showsVerticalScrollIndicator={false}>
-        <ScreenHeader title={t('You')} back={false} />
+        <ScreenHeader title={t('Profile')} back={false} />
 
         <RiseIn>
           <Glass radius={24} innerStyle={styles.me}>

@@ -58,7 +58,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
           <Target size={22} weight={current === 'goals' ? 'fill' : 'regular'} color={current === 'goals' ? colors.paper : colors.ink} />
         </TabIcon>
         {/* You: the photo itself, with a black ring when it's the open tab */}
-        <TabIcon spot="you" label={t('You')} active={false} onPress={() => go('profile')} selected={current === 'profile'}>
+        <TabIcon spot="you" label={t('Profile')} active={false} onPress={() => go('profile')} selected={current === 'profile'}>
           <View style={[styles.face, current === 'profile' && styles.faceOn]}>
             {profile?.avatar_url ? <Image source={{ uri: profile.avatar_url }} style={{ width: 30, height: 30 }} /> : <UserCircle size={30} color={colors.ink} weight="light" />}
           </View>

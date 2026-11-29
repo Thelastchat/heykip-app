@@ -130,6 +130,7 @@ const th: Record<string, string> = {
   'Changes · good month {amount}': 'ไม่แน่นอน · เดือนที่ได้เยอะ {amount}',
   'Kip’s plan': 'แผนของ Kip',
   You: 'โปรไฟล์',
+  Profile: 'โปรไฟล์',
   'Add your name': 'ใส่ชื่อ',
   'Edit name and photo': 'แก้ชื่อและรูป',
   Edit: 'แก้ไข',
