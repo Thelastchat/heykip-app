@@ -15,8 +15,8 @@
 | --------------------------------- | ------------------------------------ |
 | Hello,                            | สวัสดี                               |
 | Today’s money                     | เงินของวันนี้                        |
-| Left today                        | ใช้ได้อีกวันนี้                      |
-| Left this month                   | เหลือทั้งเดือน                       |
+| Left to spend today               | วันนี้ใช้ได้อีก                      |
+| Left this cycle                   | งบเหลือรอบนี้                        |
 | Your money buddy                  | เพื่อนคู่คิดเรื่องเงิน               |
 | Spent today                       | ใช้ไปวันนี้                          |
 | Ask Kip anything                  | ถาม Kip ได้ทุกเรื่อง                 |
@@ -30,7 +30,7 @@
 | Bills this month                  | บิลเดือนนี้                          |
 | Rent                              | ค่าห้อง                              |
 | Add a bill                        | เพิ่มบิล                             |
-| Slide to mark paid                | จ่ายแล้วเลื่อนเลย                    |
+| Slide to mark paid                | เลื่อนเพื่อบันทึกว่าจ่ายแล้ว             |
 | Add it yourself                   | จดเอง                                |
 | Slip                              | สลิป                                 |
 | Spent (switch) / Got paid         | จ่ายไป / ได้เงิน                     |
@@ -62,7 +62,7 @@ Never write month or day names yourself. Use the helpers from `@/lib/i18n`: `mon
 ## How to wrap text in code
 
 - `import { t, rich } from '@/lib/i18n';`
-- Plain text: `t('Left today')`. With values: `t('{n} days left', { n })` — **never** `${}` inside t(). The English must read exactly as before.
+- Plain text: `t('Left to spend today')`. With values: `t('{n} days left', { n })` — **never** `${}` inside t(). The English must read exactly as before.
 - Bold or styled parts inside one sentence: `rich('That moves {goal} **{when}**.', { goal, when }, (s) => <Text style={styles.bold}>{s}</Text>)` — keeps Thai word order free. Don't split one sentence into several t() calls.
 - Plurals: pick in code, translate both: `n === 1 ? t('{n} day') : t('{n} days', { n })` (Thai lines can be the same).
 - **Never call t() at the top level of a file** (module constants run before the language is loaded). Move it into the component/function, or use a getter: `{ key: 'food', get name() { return t('Food & drinks'); } }`. For arrays of labels at top level, keep the English there and call `t(item.label)` where it is shown — but then the English literal must also appear in a `t('...')` somewhere the checker can see, so prefer getters.

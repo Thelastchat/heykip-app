@@ -8,7 +8,7 @@ const th: Record<string, string> = {
   '{amount} over today — see what it changes': 'วันนี้เกินมา {amount} — ดูว่าแผนเปลี่ยนยังไง',
   'Over today': 'เกินวันนี้',
   '{amount} over this month — see what it changes': 'เดือนนี้เกินมา {amount} — ดูว่าแผนเปลี่ยนยังไง',
-  '{amount} left this month — see history': 'เหลือทั้งเดือน {amount} — ดูประวัติรายการ',
+  '{amount} left this cycle — see history': 'งบเหลือรอบนี้ {amount} — ดูประวัติรายการ',
   'Over this month': 'เกินทั้งเดือน',
 
   // What going over changes

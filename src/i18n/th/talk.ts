@@ -64,7 +64,7 @@ const th: Record<string, string> = {
   'Money in': 'เงินเข้า',
   SPENT: 'จ่ายไป',
   'KIP HEARD · TAP × TO REMOVE': 'KIP ได้ยินแบบนี้ · แตะ × เพื่อลบ',
-  '{amount} left today': 'ใช้ได้อีกวันนี้ {amount}',
+  '{amount} left today': 'วันนี้ใช้ได้อีก {amount}',
   'Save all {n}': 'บันทึกทั้ง {n} รายการ',
   'Save it': 'บันทึกเลย',
   // Can I buy …?

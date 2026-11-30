@@ -17,6 +17,7 @@ import { CountUp, Float, RiseIn, Ring, Squish } from '@/components/glow/motion';
 import { BillStack, type Bill } from '@/components/home/BillStack';
 import { CatSheet, type CatInfo } from '@/components/home/CatSheet';
 import { OverSheet, type OverInfo } from '@/components/home/OverSheet';
+import { TodaySheet } from '@/components/home/TodaySheet';
 import { SlipFinder } from '@/components/home/SlipFinder';
 import { homeTour, Tour } from '@/components/Tour';
 import { tourSpot, useTourScroll } from '@/lib/tour';
@@ -111,7 +112,8 @@ export default function Home() {
   const short = goal ? (goal.kind === 'monthly' ? goal.title : shortName(goal.title, goal.kind as never)) : t('your goal');
 
   // ---- the month in numbers (the same numbers as the + screen) ----
-  const { P, spendBudget, leftMonth, dailyToday, leftToday, pace, overToday, overMonth, leftAtStart, daysAfter, dailyAfter, extraIn } = monthNumbers(month, spent, now);
+  const { P, spendBudget, leftMonth, dailyToday, leftToday, pace, overToday, overMonth, leftAtStart, daysAfter, dailyAfter, extraIn, billDiff, cover: coverIn, coverToday, swept } = monthNumbers(month, spent, now);
+  const [todayOpen, setTodayOpen] = useState(false);
   // Every evening check-in says that day's real amount (it's only sent on a night nothing was logged).
   useEffect(() => {
     if (month) noteDays(nightAmounts(month, spent, monthNumbers, (p, d) => period(p, d).start.getTime(), now));
@@ -672,7 +674,7 @@ export default function Home() {
               accessibilityLabel={t('{amount} over this month — see what it changes', { amount: baht(overMonth) })}>
               <CountUp value={overMonth} format={BigOver} style={[styles.n1, { color: colors.orangeText }]} fit />
               <View style={styles.overLbl}>
-                <Text style={styles.l1}>{t('Left this month')}</Text>
+                <Text style={styles.l1}>{t('Left this cycle')}</Text>
                 <View style={styles.overPill}>
                   <Text style={styles.overPillText}>{t('Over budget')}</Text>
                   <CaretRight size={10} color={colors.orangeText} weight="bold" />
@@ -684,10 +686,16 @@ export default function Home() {
             <Pressable
               ref={tourSpot('today')}
               style={stacked ? { flexShrink: 1 } : styles.lead}
-              disabled={!showOverToday}
-              onPress={() => setOverOpen(true)}
-              accessibilityRole={showOverToday ? 'button' : undefined}
-              accessibilityLabel={showOverToday ? t('{amount} over today — see what it changes', { amount: baht(overToday) }) : undefined}>
+              disabled={!showOverToday && !isTodaySelected}
+              onPress={() => (showOverToday ? setOverOpen(true) : setTodayOpen(true))}
+              accessibilityRole={showOverToday || isTodaySelected ? 'button' : undefined}
+              accessibilityLabel={
+                showOverToday
+                  ? t('{amount} over today — see what it changes', { amount: baht(overToday) })
+                  : isTodaySelected
+                    ? t('{amount} left to spend today — see how it’s worked out', { amount: baht(leftToday) })
+                    : undefined
+              }>
               <CountUp
                 value={isTodaySelected ? (showOverToday ? overToday : leftToday) : shownSpent}
                 format={showOverToday ? BigOver : Big}
@@ -696,14 +704,21 @@ export default function Home() {
               />
               {showOverToday ? (
                 <View style={styles.overLbl}>
-                  <Text style={styles.l1}>{t('Left today')}</Text>
+                  <Text style={styles.l1}>{t('Left to spend today')}</Text>
                   <View style={styles.overPill}>
                     <Text style={styles.overPillText}>{t('Over budget')}</Text>
                     <CaretRight size={10} color={colors.orangeText} weight="bold" />
                   </View>
                 </View>
               ) : (
-                <Text style={styles.l1}>{isTodaySelected ? t('Left today') : t('Spent {day} {date}', { day: dayShort(sel.getDay()), date: sel.getDate() })}</Text>
+                isTodaySelected ? (
+                  <View style={styles.todayLbl}>
+                    <Text style={[styles.l1, { marginTop: 0 }]}>{t('Left to spend today')}</Text>
+                    <CaretRight size={10} color={colors.muted} weight="bold" />
+                  </View>
+                ) : (
+                  <Text style={styles.l1}>{t('Spent {day} {date}', { day: dayShort(sel.getDay()), date: sel.getDate() })}</Text>
+                )
               )}
               {isTodaySelected && <Text style={styles.l2}>{t('{spent} spent of {total}', { spent: baht(spent.today), total: baht(dailyToday) })}</Text>}
             </Pressable>
@@ -723,9 +738,9 @@ export default function Home() {
               style={{ alignItems: stacked ? 'flex-start' : 'flex-end', flexShrink: 4 }}
               onPress={() => router.push('/history')}
               accessibilityRole="button"
-              accessibilityLabel={t('{amount} left this month — see history', { amount: baht(leftMonth) })}>
+              accessibilityLabel={t('{amount} left this cycle — see history', { amount: baht(leftMonth) })}>
               <CountUp value={leftMonth} format={Small} style={styles.n2} fit />
-              <Text style={[styles.l1, !stacked && styles.right]}>{t('Left this month')}</Text>
+              <Text style={[styles.l1, !stacked && styles.right]}>{t('Left this cycle')}</Text>
               <Text style={[styles.l2, !stacked && styles.right]}>{t('of {amount}', { amount: baht(spendBudget) })}</Text>
               {extraIn > 0 && <Text style={styles.extraIn}>{t('incl. +{amount} extra', { amount: baht(extraIn) })}</Text>}
             </Pressable>
@@ -786,7 +801,7 @@ export default function Home() {
 
         {/* goal */}
         <RiseIn delay={300}>
-          <Section title={goals.length > 1 ? t('Your goals') : goal?.kind === 'monthly' ? t('Your saving') : t('Your goal')} />
+          <Section title={goals.length > 1 ? t('Your goals') : goal?.kind === 'monthly' ? t('Savings goals') : t('Your goal')} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={322} decelerationRate="fast" style={styles.rowOuter} contentContainerStyle={styles.rowInner}>
             {goals.map((g) => (
               <GoalCard
@@ -1004,6 +1019,32 @@ export default function Home() {
           onClose={() => setKipOpen(false)}
         />
       )}
+      <TodaySheet
+        info={
+          todayOpen && month
+            ? {
+                base: spendBudget - extraIn - coverIn - billDiff,
+                extraIn,
+                cover: coverIn,
+                coverToday,
+                billDiff,
+                spentBefore: spent.total - spent.today,
+                swept,
+                leftAtStart,
+                daysLeft: P.daysLeft,
+                payday: P.end,
+                daily: dailyToday,
+                spentToday: spent.today,
+                leftToday,
+                billsToGo: bills.filter((b) => !b.paid).reduce((a, b) => a + b.amount, 0),
+                billsApprox: bills.some((b) => !b.paid && (b.estimate || b.varies)),
+                goal: month.goal.amount + month.goalExtra > 0 ? { name: month.goal.isSafetyNet ? t('Safety net') : month.goal.title, amount: month.goal.amount + month.goalExtra } : null,
+                safety: month.goal.isSafetyNet ? 0 : month.safety.amount,
+              }
+            : null
+        }
+        onClose={() => setTodayOpen(false)}
+      />
       {overOpen && (overToday > 0 || overMonth > 0) && (
         <OverSheet
           info={overInfo}
@@ -1127,6 +1168,7 @@ const styles = themed(() =>
     lead: { flexShrink: 0, maxWidth: '75%' },
     right: { textAlign: 'right' },
     overLbl: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4 },
+    todayLbl: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 3, marginTop: 6, paddingLeft: 10, paddingRight: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.grey },
     overPill: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 4, height: 22, paddingHorizontal: 8, borderRadius: 11, backgroundColor: 'rgba(226,129,81,0.16)' },
     overPillText: { fontFamily: fonts.medium, fontSize: 12, color: colors.orangeText },
     overText: { color: colors.orangeText, fontFamily: fonts.medium },

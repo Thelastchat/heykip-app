@@ -72,7 +72,8 @@ export function monthNumbers(month: MonthBudget | null, spent: Spent, now = new 
   const billDiff = billDiffSince(month, P.start);
   const spendBudget = month ? Math.max(0, spendingTotal(month) + added.extra + added.cover + billDiff) : 0;
   // What the weekly sweep sent to the goal counts as used: it's no longer spending money.
-  const used = spent.total + (month?.swept?.[periodKey(month.payday, now)] ?? 0);
+  const swept = month?.swept?.[periodKey(month.payday, now)] ?? 0;
+  const used = spent.total + swept;
   const leftMonth = Math.max(0, spendBudget - used);
   // Today's share of what was left when today started (today's spending counted back in).
   const leftAtStart = Math.max(0, spendBudget - (used - spent.today));
@@ -85,7 +86,7 @@ export function monthNumbers(month: MonthBudget | null, spent: Spent, now = new 
   // What each day after today gets now (the days ahead carry today's extra).
   const daysAfter = P.daysLeft - 1;
   const dailyAfter = daysAfter > 0 ? Math.max(0, Math.round(leftMonth / daysAfter / 10) * 10) : 0;
-  return { P, spendBudget, leftMonth, dailyToday, leftToday, pace, overToday, overMonth, leftAtStart, daysAfter, dailyAfter, extraIn: added.extra, billDiff };
+  return { P, spendBudget, leftMonth, dailyToday, leftToday, pace, overToday, overMonth, leftAtStart, daysAfter, dailyAfter, extraIn: added.extra, billDiff, cover: added.cover, coverToday: added.coverToday, swept };
 }
 
 /**

@@ -1,6 +1,6 @@
 // HeyKip in English and Thai.
 //
-//   t('Left today')                                → "ใช้ได้อีกวันนี้" in Thai
+//   t('Left to spend today')                       → "วันนี้ใช้ได้อีก" in Thai
 //   t('{n} days left', { n: 5 })                   → "เหลืออีก 5 วัน"
 //   rich('That moves {goal} **{when}**.', { goal, when }, (s) => <Text style={bold}>{s}</Text>)
 //

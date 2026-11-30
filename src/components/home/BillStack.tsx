@@ -152,7 +152,7 @@ export function BillStack({ bills, onPaid, subs }: { bills: Bill[]; onPaid: (key
               t('{amount} set aside', { amount: baht(total) })
             )}
           </Text>
-          <Text style={styles.sumText}>{left === 0 ? t('All paid') : t('{amount} to go', { amount: baht(left) })}</Text>
+          <Text style={styles.sumText}>{left === 0 ? t('All paid') : t(unpaid.some((b) => b.estimate || b.varies) ? 'About {amount} to pay' : '{amount} to pay', { amount: baht(left) })}</Text>
         </View>
         <View style={{ flexDirection: 'row', gap: 3, height: 8 }}>
           {bills.map((b) => (

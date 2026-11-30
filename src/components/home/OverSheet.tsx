@@ -195,7 +195,7 @@ export function OverSheet({
                       warn={info.dailyAfter < info.dailyToday}
                     />
                   )}
-                  <Change icon="income" title={t('Left this month')} sub={t('Already counted')} from={baht(info.leftAtStart)} to={baht(info.leftMonth)} line={info.daysAfter > 0} />
+                  <Change icon="income" title={t('Left this cycle')} sub={t('Already counted')} from={baht(info.leftAtStart)} to={baht(info.leftMonth)} line={info.daysAfter > 0} />
                   {info.goal && (
                     <Change
                       icon="plane"

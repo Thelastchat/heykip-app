@@ -68,6 +68,12 @@ module.exports = async function homeTests(browser) {
       before = await screenText(page);
     }
     await check(page, `Home: left this month = plan − spent (${fmt(X.spendingTotal(m) - 162)})`, before.includes(fmt(X.spendingTotal(m) - 162)), () => before.slice(0, 200));
+    // Tap the big number: how today's money is worked out, with bills and saving shown as already set aside (30 Nov).
+    await tap(page, visible(page.getByRole('button', { name: /left to spend today — see how/ })), { wait: 1000 });
+    const how = await sane(page, 'How today is worked out');
+    await check(page, 'Home: tapping today’s number explains it (spending money, spent, days to payday, set aside)', /How ฿[\d,]+ is worked out/.test(how) && how.includes(fmt(X.spendingTotal(m))) && how.includes('days to payday') && how.includes('Already set aside') && how.includes('Bills still to pay'), () => how.slice(0, 600));
+    await page.keyboard.press('Escape');
+    await go(page, '/');
     await addSpend(page, 250, 'Food', 'Noodles');
     const t = db.transactions.find((x) => x.note === 'Noodles');
     await check(page, 'Add: the spend is saved with its amount and category', t && Number(t.amount) === 250 && t.category_id === 'spend-food', () => db.transactions);
