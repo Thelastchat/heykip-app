@@ -302,6 +302,40 @@ export function KipDone({ text, onUndo, busy }: { text: string; onUndo: () => vo
   );
 }
 
+/**
+ * The plan is bigger than the pay (approved 30 Nov). Bills alone over the pay → check the pay and the bills first;
+ * otherwise → lower the plan or update the pay. Stays until the plan fits again (no "Not now": it's not a choice).
+ */
+export function OverPayCard({ overPay, billsOver, bills, income, onPay, onPlan }: { overPay: number; billsOver: number; bills: number; income: number; onPay: () => void; onPlan: () => void }) {
+  const billsFirst = billsOver > 0;
+  const title = billsFirst ? t('Bills alone are {amount} more than your pay', { amount: baht(billsOver) }) : t('Your plan is {amount} more than your pay', { amount: baht(overPay) });
+  const body = billsFirst
+    ? t('Bills are {bills} but your pay is {pay}. Is your pay right? If it is, see which bills you can lower or cancel.', { bills: baht(bills), pay: baht(income) })
+    : t('Lower a budget so the plan fits your pay of {pay}, or update your pay if it changed.', { pay: baht(income) });
+  const first = billsFirst ? t('Update pay') : t('Adjust plan');
+  const second = billsFirst ? t('See bills') : t('Update pay');
+  return (
+    <Glass radius={24} tint={glassA(0.78)} innerStyle={styles.card}>
+      <View accessibilityLabel={`${t('Kip noticed')}: ${title}`} style={styles.cardIn}>
+        <View style={styles.top}>
+          <KipStill size={26} />
+          <Text style={styles.kicker}>{t('Kip noticed')}</Text>
+        </View>
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.body}>{body}</Text>
+        <View style={styles.btns}>
+          <Squish style={styles.do} onPress={billsFirst ? onPay : onPlan} accessibilityRole="button" accessibilityLabel={first}>
+            <Text style={styles.doT}>{first}</Text>
+          </Squish>
+          <Squish style={styles.no} onPress={billsFirst ? onPlan : onPay} accessibilityRole="button" accessibilityLabel={second}>
+            <Text style={styles.noT}>{second}</Text>
+          </Squish>
+        </View>
+      </View>
+    </Glass>
+  );
+}
+
 const styles = themed(() =>
   StyleSheet.create({
     two: { flexDirection: 'row', marginTop: 12, borderRadius: 16, backgroundColor: inkA(0.04), paddingHorizontal: 12, paddingVertical: 10 },

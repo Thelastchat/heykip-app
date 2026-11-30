@@ -26,9 +26,9 @@ import { Kip } from '@/components/Kip';
 import { PaceSheet } from '@/components/home/PaceSheet';
 import { KipStill } from '@/components/KipStill';
 import { KipSheet } from '@/components/home/KipSheet';
-import { KipDone, KipNotice } from '@/components/home/KipNotice';
+import { KipDone, KipNotice, OverPayCard } from '@/components/home/KipNotice';
 import { DaySheet } from '@/components/DaySheet';
-import { addBill, CATEGORY, savingTotal, withPaidLog, type CatKey, type MonthBudget } from '@/lib/budget';
+import { addBill, CATEGORY, planFit, savingTotal, withPaidLog, type CatKey, type MonthBudget } from '@/lib/budget';
 import { useAuth } from '@/lib/auth';
 import { dayShort, t } from '@/lib/i18n';
 import { monthNumbers, overCover, period, periodKey, useHome, type HomeGoal } from '@/lib/home';
@@ -114,6 +114,9 @@ export default function Home() {
   // ---- the month in numbers (the same numbers as the + screen) ----
   const { P, spendBudget, leftMonth, dailyToday, leftToday, pace, overToday, overMonth, leftAtStart, daysAfter, dailyAfter, extraIn, billDiff, cover: coverIn, coverToday, swept } = monthNumbers(month, spent, now);
   const [todayOpen, setTodayOpen] = useState(false);
+  // The plan is bigger than the pay (approved 30 Nov): Home leads with the gap, not a daily amount that isn't real money.
+  const fit = month ? planFit(month) : null;
+  const overPlan = !!fit && fit.overPay > 0;
   // Every evening check-in says that day's real amount (it's only sent on a night nothing was logged).
   useEffect(() => {
     if (month) noteDays(nightAmounts(month, spent, monthNumbers, (p, d) => period(p, d).start.getTime(), now));
@@ -666,7 +669,22 @@ export default function Home() {
             minus, and an orange "Over" you can tap. Only one number is orange at a time:
             once the month is used up, "over today" means nothing, so the month leads and today just says what you spent. */}
         <RiseIn delay={120} style={[styles.nums, stacked && styles.numsStacked]}>
-          {monthOver && isTodaySelected ? (
+          {overPlan && isTodaySelected ? (
+            <Pressable
+              style={stacked ? { flexShrink: 1 } : styles.lead}
+              onPress={() => router.push('/month')}
+              accessibilityRole="button"
+              accessibilityLabel={t('Your plan is {amount} more than your pay — see the plan', { amount: baht(fit!.overPay) })}>
+              <CountUp value={fit!.overPay} format={Big} style={[styles.n1, { color: colors.orangeText }]} fit />
+              <View style={styles.overLbl}>
+                <View style={styles.overPill}>
+                  <Text style={styles.overPillText}>{t('Plan is over your pay')}</Text>
+                  <CaretRight size={10} color={colors.orangeText} weight="bold" />
+                </View>
+              </View>
+              <Text style={styles.l2}>{t('Pay {pay} · plan {plan}', { pay: baht(fit!.income), plan: baht(fit!.planned) })}</Text>
+            </Pressable>
+          ) : monthOver && isTodaySelected ? (
             <Pressable
               style={stacked ? { flexShrink: 1 } : styles.lead}
               onPress={() => setOverOpen(true)}
@@ -741,7 +759,7 @@ export default function Home() {
               accessibilityLabel={t('{amount} left this cycle — see history', { amount: baht(leftMonth) })}>
               <CountUp value={leftMonth} format={Small} style={styles.n2} fit />
               <Text style={[styles.l1, !stacked && styles.right]}>{t('Left this cycle')}</Text>
-              <Text style={[styles.l2, !stacked && styles.right]}>{t('of {amount}', { amount: baht(spendBudget) })}</Text>
+              <Text style={[styles.l2, !stacked && styles.right]}>{overPlan ? t('of {amount} planned', { amount: baht(spendBudget) }) : t('of {amount}', { amount: baht(spendBudget) })}</Text>
               {extraIn > 0 && <Text style={styles.extraIn}>{t('incl. +{amount} extra', { amount: baht(extraIn) })}</Text>}
             </Pressable>
           )}
@@ -751,6 +769,15 @@ export default function Home() {
         <RiseIn delay={240} style={{ paddingHorizontal: 20, marginTop: 16 }}>
           {kipDone ? (
             <KipDone text={kipDone.text} busy={noticeBusy} onUndo={undoNotice} />
+          ) : overPlan && fit ? (
+            <OverPayCard
+              overPay={fit.overPay}
+              billsOver={fit.billsOver}
+              bills={fit.bills}
+              income={fit.income}
+              onPay={() => router.push('/profile?open=pay' as never)}
+              onPlan={() => router.push('/month')}
+            />
           ) : notice ? (
             <KipNotice
               notice={notice}

@@ -518,6 +518,18 @@ const th: Record<string, string> = {
   'Includes estimates': 'รวมยอดประมาณการ',
   'Moves on payday': 'ย้ายเข้าเป้าตอนเงินเดือนออก',
   'Spend less on any day and the days after get a little more.': 'วันไหนใช้น้อยกว่านี้ วันที่เหลือจะได้เพิ่มเอง',
+  // Plan bigger than pay (approved 30 Nov)
+  'Plan is over your pay': 'แผนเกินเงินเดือน',
+  'Pay {pay} · plan {plan}': 'เงินเดือน {pay} · แผน {plan}',
+  'Your plan is {amount} more than your pay — see the plan': 'แผนเกินเงินเดือน {amount} — ดูแผน',
+  'of {amount} planned': 'จาก {amount} ตามแผน',
+  'Bills alone are {amount} more than your pay': 'บิลอย่างเดียวก็เกินเงินเดือนแล้ว {amount}',
+  'Your plan is {amount} more than your pay': 'แผนเกินเงินเดือน {amount}',
+  'Bills are {bills} but your pay is {pay}. Is your pay right? If it is, see which bills you can lower or cancel.': 'ค่าบิล {bills} แต่เงินเดือน {pay} เงินเดือนตั้งไว้ถูกไหม? ถ้าถูก ลองดูว่าบิลไหนลดหรือยกเลิกได้',
+  'Lower a budget so the plan fits your pay of {pay}, or update your pay if it changed.': 'ลดงบบางหมวดให้แผนพอดีกับเงินเดือน {pay} หรืออัปเดตเงินเดือนถ้าเปลี่ยนไปแล้ว',
+  'Update pay': 'แก้เงินเดือน',
+  'See bills': 'ดูบิล',
+  'Adjust plan': 'ปรับแผน',
 };
 
 export default th;

@@ -293,6 +293,18 @@ function splitBy(total: number, shares: [CatKey, number][]): { key: CatKey; amou
 export const savingTotal = (m: MonthBudget) => m.goal.amount + m.goalExtra + m.safety.amount;
 export const billsTotal = (m: MonthBudget) => m.bills.rent + m.bills.guess + (m.bills.items ?? []).reduce((a, b) => a + b.amount, 0);
 export const spendingTotal = (m: MonthBudget) => m.spend.reduce((a, s) => a + s.amount, 0);
+/**
+ * Does the plan fit the pay? (approved 30 Nov) planned = saving + bills + spending budgets. overPay = how much the plan is
+ * more than the pay; billsOver = how much bills alone are more than the pay. Null when there's no pay to compare with.
+ */
+export function planFit(m: MonthBudget) {
+  if (!(m.income > 0)) return null;
+  const saving = savingTotal(m);
+  const bills = billsTotal(m);
+  const spending = spendingTotal(m);
+  const planned = saving + bills + spending;
+  return { income: m.income, saving, bills, spending, planned, overPay: Math.max(0, planned - m.income), billsOver: Math.max(0, bills - m.income) };
+}
 export const dailyOf = (m: MonthBudget) => Math.floor(spendingTotal(m) / 30 / 10) * 10;
 
 export type FreedTo = 'goal' | 'food' | 'transport' | 'fun';

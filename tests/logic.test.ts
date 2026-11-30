@@ -3,7 +3,7 @@
 // tried across random pay, rent, bills, payday, money style and 1–3 goals. A seeded random, so a failure repeats.
 import { keep as keepChat, restore as restoreChat } from '../src/lib/kipChat';
 import { fitLiving, funMinimum, isTight, livingFor, safetyNet, verdict, type Inputs, type Style } from '../src/lib/brain';
-import { addBill, addToMonth, billDiffSince, billsTotal, CATEGORY, defaultFrom, lowerBudget, monthFrom, raiseBudget, removeBill, savingTotal, setGuess, spendingTotal, withStyle, type CatKey, type MonthBudget } from '../src/lib/budget';
+import { addBill, addToMonth, planFit, billDiffSince, billsTotal, CATEGORY, defaultFrom, lowerBudget, monthFrom, raiseBudget, removeBill, savingTotal, setGuess, spendingTotal, withStyle, type CatKey, type MonthBudget } from '../src/lib/budget';
 import { arrivals, assess, funRoom, goalTotal, planNew, replanOne, splitOf, withoutGoal, type GoalLite } from '../src/lib/goals';
 import { replanGoal } from '../src/lib/goalEdit';
 import { monthNumbers, overCover, period, periodAt, streakOf, type Spent } from '../src/lib/home';
@@ -680,6 +680,30 @@ for (let n = 0; n < 2000; n++) {
       !!planFix(recent, [{ ref: 'r1', op: 'amount', amount: 65 }]),
     () => 0,
   );
+}
+
+// ---------- plan bigger than pay (approved 30 Nov) ----------
+{
+  let base: MonthBudget | null = null;
+  for (let i = 0; i < 50 && !base; i++) {
+    const inp = person();
+    if (inp) base = month(inp);
+  }
+  const m: MonthBudget = { ...base!, income: 3000, goal: { ...base!.goal, amount: 0 }, goalExtra: 0, safety: { ...base!.safety, amount: 0 }, bills: { rent: 5849, guess: 0, items: [] }, spend: [{ ...base!.spend[0], key: 'food', amount: 6000 }] };
+  const f = planFit(m)!;
+  check('Plan fit: ฿3,000 pay, ฿5,849 bills, ฿6,000 budgets → planned ฿11,849, ฿8,849 over, bills alone ฿2,849 over', f.planned === 11849 && f.overPay === 8849 && f.billsOver === 2849, () => f);
+  check('Plan fit: no pay → no verdict (not "฿0 over")', planFit({ ...m, income: 0 }) === null, () => 0);
+  const fits = planFit({ ...m, income: 20000 })!;
+  check('Plan fit: a plan inside the pay is not over', fits.overPay === 0 && fits.billsOver === 0, () => fits);
+  let bad = 0;
+  for (let i = 0; i < 2000; i++) {
+    const inp = person();
+    if (!inp) continue;
+    const mm = month(inp);
+    const g = planFit(mm);
+    if (g && Math.abs(g.planned - jobs(mm)) > 10) bad++;
+  }
+  check('Plan fit: planned is the same total the plan screen adds up', bad === 0, () => bad);
 }
 
 // ---------- adding a bill: living money last (approved 30 Nov) ----------

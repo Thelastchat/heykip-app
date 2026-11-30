@@ -1,6 +1,6 @@
 // Talk to Kip: what we send to the server (the person's month as plain numbers) and the money maths the app
 // does itself — the AI only understands words; every baht figure comes from here.
-import { CATEGORY, ownList, spendingTotal, type CatKey, type MonthBudget } from '@/lib/budget';
+import { CATEGORY, ownList, planFit, spendingTotal, type CatKey, type MonthBudget } from '@/lib/budget';
 import { budgetKey, monthNumbers, type Spent } from '@/lib/home';
 import { getLang, t } from '@/lib/i18n';
 import type { Icon3D } from '@/lib/icons3d';
@@ -147,6 +147,11 @@ export function kipContext(
     today: ymd(new Date()),
     payMonthStart: ymd(n.P.start),
     usualPayPerMonth: month.income,
+    // The plan is bigger than the pay (Home shows it in orange): Kip starts there, never with a daily amount.
+    ...(() => {
+      const f = planFit(month);
+      return f && f.overPay > 0 ? { planOverPay: f.overPay, billsOverPay: f.billsOver, plannedTotal: f.planned, billsTotal: f.bills } : {};
+    })(),
     leftToday: n.leftToday,
     leftThisMonth: n.leftMonth,
     daysLeft: n.P.daysLeft,

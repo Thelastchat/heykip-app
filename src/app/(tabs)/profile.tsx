@@ -3,9 +3,9 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { CaretRight } from 'phosphor-react-native';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -133,6 +133,15 @@ export default function Profile() {
         rent: num(row.rent) ?? 0,
       }
     : null;
+  // Home's "plan is over your pay" card links here with ?open=pay: open the pay sheet once the data is in.
+  const { open: openParam } = useLocalSearchParams<{ open?: string }>();
+  const askedPay = useRef(false);
+  useEffect(() => {
+    if (openParam === 'pay' && month && basics && !askedPay.current) {
+      askedPay.current = true;
+      setOpen('pay');
+    }
+  }, [openParam, month, basics]);
 
   async function saveBasics(b: Basics, next: MonthBudget) {
     if (!uid) return;

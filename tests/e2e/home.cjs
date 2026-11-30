@@ -111,6 +111,28 @@ module.exports = async function homeTests(browser) {
     await page.close();
   });
 
+  scenario('Plan over pay · Home leads with the gap, Kip asks about pay and bills (30 Nov)');
+  await safely(async () => {
+    const { db } = person();
+    const pr = db.profiles[0];
+    // Pay lowered to ฿3,000 after setup: the plan stays as it was, so bills alone are more than the pay.
+    pr.monthly_income = 3000;
+    pr.budget = { ...pr.budget, income: 3000 };
+    const f = X.planFit(pr.budget);
+    const page = await open(browser, { db });
+    let home = await sane(page, 'Home, plan over pay');
+    for (let i = 0; i < 15 && !home.includes(fmt(f.overPay)); i++) {
+      await page.waitForTimeout(200);
+      home = await screenText(page);
+    }
+    await check(page, `Home leads with ${fmt(f.overPay)} over the pay, not a daily amount`, home.includes(fmt(f.overPay)) && home.includes('Plan is over your pay') && !home.includes('Left to spend today'), () => home.slice(0, 400));
+    await check(page, f.billsOver > 0 ? `Kip: bills alone are ${fmt(f.billsOver)} more than the pay` : 'Kip: the plan is more than the pay', home.includes(f.billsOver > 0 ? `Bills alone are ${fmt(f.billsOver)} more than your pay` : 'more than your pay'), () => home.slice(0, 900));
+    await tap(page, visible(page.getByRole('button', { name: 'Update pay' })), { wait: 1500 });
+    const prof = await sane(page, 'Profile pay sheet from the card');
+    await check(page, 'Update pay opens the pay sheet in Profile', /pay/i.test(prof) && page.url().includes('/profile'), () => prof.slice(0, 300));
+    await page.close();
+  });
+
   // ---------- 3. Payday ----------
   scenario('Payday card · “move it now”, then “I moved it” records the saving once');
   await safely(async () => {
