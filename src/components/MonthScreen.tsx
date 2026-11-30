@@ -380,11 +380,11 @@ export function MonthScreen({
           <AddBill
             month={month}
             onAdd={(name, amount, extra) => {
-              const r = addBill(month, name, amount, extra);
+              const r = addBill(month, name, amount, extra, { living: true });
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
               save(r.month);
               setNotice(
-                r.fromFun === 0 && r.fromGoal === 0
+                r.fromFun === 0 && r.fromGoal === 0 && r.fromLiving === 0
                   ? t('{name} added — it fits inside my bill guess, so nothing else changed.', { name })
                   : t('{name} added: {parts}.', {
                       name,
@@ -392,6 +392,7 @@ export function MonthScreen({
                         r.fromGuess ? t('{amt} from my bill guess', { amt: baht(r.fromGuess) }) : '',
                         r.fromFun ? t('{amt} from fun money', { amt: baht(r.fromFun) }) : '',
                         r.fromGoal ? t('{amt} from {goal}', { amt: baht(r.fromGoal), goal: month.goal.title }) : '',
+                        r.fromLiving ? t('{amt} from living money', { amt: baht(r.fromLiving) }) : '',
                       ]
                         .filter(Boolean)
                         .join(', '),
@@ -796,7 +797,7 @@ function AddBill({
         ? { fromGuess: 0, fromFun: 0, fromGoal: 0, fromLiving: 0, living: [], short: addBill(month, 'x', Math.max(0, perMonth - (isRent ? month.bills.rent : (old?.amount ?? 0))), {}, { living: true }).short }
         : null
     : perMonth
-      ? addBill(month, name || t('New bill'), perMonth)
+      ? addBill(month, name || t('New bill'), perMonth, {}, { living: true })
       : null;
   const changed =
     editing &&
@@ -962,9 +963,9 @@ function AddBill({
                 : t('Add {name} · {amt} a month', { name: name || t('bill'), amt: baht(amount) })
               : t('Add')
           }
-          disabled={!amount || !name.trim()}
+          disabled={!amount || !name.trim() || (preview?.short ?? 0) > 0}
           onPress={() => {
-            if (!amount) return;
+            if (!amount || (preview?.short ?? 0) > 0) return;
             ask();
             onAdd(name.trim(), perMonth, { type: kind, ...(yearly ? { yearly: { total: amount, due, since: isoDay(now) } } : {}), ...(dueOut ?? {}), ...(variesPick !== null && !yearly ? { varies: variesPick } : {}) });
           }}

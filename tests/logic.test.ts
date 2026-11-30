@@ -682,6 +682,26 @@ for (let n = 0; n < 2000; n++) {
   );
 }
 
+// ---------- adding a bill: living money last (approved 30 Nov) ----------
+{
+  let nL = 0;
+  for (let i = 0; i < 3000; i++) {
+    const inp = person();
+    if (!inp) continue;
+    const m = month(inp);
+    const amt = int(100, 15000);
+    const r = addBill(m, 'Gym', amt, { type: 'fitness' }, { living: true });
+    const old = addBill(m, 'Gym', amt, { type: 'fitness' });
+    check('Add bill: guess, fun and goal are used exactly as before', r.fromGuess === old.fromGuess && r.fromFun === old.fromFun && r.fromGoal === old.fromGoal, () => amt);
+    check('Add bill: the parts add up to the bill', r.fromGuess + r.fromFun + r.fromGoal + r.fromLiving + r.short === amt, () => amt);
+    check('Add bill: no budget below ฿0', r.month.spend.every((x) => x.amount >= 0), () => amt);
+    check('Add bill: health and the safety net never move', (r.month.spend.find((x) => x.key === 'health_beauty')?.amount ?? 0) === (m.spend.find((x) => x.key === 'health_beauty')?.amount ?? 0) && JSON.stringify(r.month.safety) === JSON.stringify(m.safety), () => amt);
+    if (r.short === 0) check('Add bill: when it fits, every baht still has a job', Math.abs(jobs(r.month) - r.month.income) <= 10, () => amt);
+    if (r.fromLiving > 0) nL++;
+  }
+  check('Add bill: the random runs reached living money', nL > 50, () => nL);
+}
+
 // ---------- editing a bill ----------
 {
   let n = 0;

@@ -22,8 +22,9 @@ export function applyOps(m: MonthBudget, ops: Op[]): MonthBudget | null {
     } else if (o.op === 'add_bill') {
       const name = (o.name ?? '').trim().slice(0, 40);
       if (!name || amount <= 0) return null;
-      // A bill bigger than what can bend this month (guess, fun money, goal saving) doesn't fit: refuse, never overspend.
-      const r = addBill(next, name, amount);
+      // A bill takes from the guess, fun money, the goal, then living money (shown before Do it); only bigger than all
+      // of that is refused — never an overspent plan.
+      const r = addBill(next, name, amount, {}, { living: true });
       if (r.short > 0) return null;
       next = r.month;
     } else if (o.op === 'remove_bill') {

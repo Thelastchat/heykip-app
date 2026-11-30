@@ -70,12 +70,12 @@ export function planChange(m: MonthBudget, goals: GoalLite[], ops: AgentOp[], no
       const withDay = day ? { day, remind: 'before' as const } : {};
       if (mo >= 1 && mo <= 12) {
         const due = nextDue(mo - 1, now);
-        const r = addBill(next, name, yearlySetAside(amount, due, 0, now), { type, yearly: { total: amount, due, since: now.toISOString().slice(0, 10) }, ...withDay });
+        const r = addBill(next, name, yearlySetAside(amount, due, 0, now), { type, yearly: { total: amount, due, since: now.toISOString().slice(0, 10) }, ...withDay }, { living: true });
         if (r.short > 0) return null;
         next = r.month;
       } else {
         // A bill bigger than what can bend this month doesn't fit: refused, never an overspent plan.
-        const r = addBill(next, name, amount, { type, ...withDay });
+        const r = addBill(next, name, amount, { type, ...withDay }, { living: true });
         if (r.short > 0) return null;
         next = r.month;
       }
