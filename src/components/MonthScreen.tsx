@@ -4,12 +4,12 @@ import { OwnCategory } from '@/components/categories/OwnCategory';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { CaretRight, Check, Lock, Plus } from 'phosphor-react-native';
+import { CaretRight, ChatCircleDots, Check, Lock, Plus, Receipt } from 'phosphor-react-native';
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Line } from 'react-native-svg';
 
 import { FormScroll } from '@/components/FormScroll';
 import { KeyboardSafe } from '@/components/KeyboardSafe';
@@ -212,17 +212,32 @@ export function MonthScreen({
                 { label: t('Saved first'), v: saving, color: colors.limeDeep },
                 { label: t('Bills to pay'), v: bills, color: colors.ink },
                 { label: t('Spending money'), v: spending, color: colors.peach },
-              ].map((x, i) => (
-                <View key={x.label} style={[styles.legendCol, i > 0 && styles.legendDivider]}>
-                  <View style={styles.legend}>
-                    <View style={[styles.legendDot, { backgroundColor: x.color }]} />
-                    <Text style={styles.legendLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-                      {x.label}
-                    </Text>
-                  </View>
+              ].map((x) => (
+                <Glass key={x.label} radius={20} style={{ flex: 1 }} innerStyle={styles.tile}>
+                  <View style={[styles.tileBar, { backgroundColor: x.color }]} />
+                  <Text style={styles.legendLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                    {x.label}
+                  </Text>
                   <Text style={styles.legendAmount}>{baht(x.v)}</Text>
                   <Text style={styles.legendPct}>{planned > 0 ? `${Math.round((x.v / planned) * 100)}%` : ' '}</Text>
-                </View>
+                </Glass>
+              ))}
+            </View>
+            {/* The three things people come here to do, one tap each. */}
+            <View style={styles.actions}>
+              {[
+                { label: t('Add a bill'), icon: <Plus size={20} color={colors.ink} weight="bold" />, onPress: () => setSheet({ stage: 'addBill' }) },
+                { label: t('Your subscriptions'), icon: <Receipt size={20} color={colors.ink} />, onPress: () => setSheet({ stage: 'subs' }) },
+                { label: t('Ask Kip'), icon: <ChatCircleDots size={20} color={colors.ink} />, onPress: () => router.push('/talk' as never) },
+              ].map((a) => (
+                <Pressable key={a.label} onPress={a.onPress} accessibilityRole="button" accessibilityLabel={a.label} style={({ pressed }) => [styles.actionCol, pressed && { transform: [{ scale: 0.96 }] }]}>
+                  <Glass radius={999} innerStyle={styles.action}>
+                    {a.icon}
+                  </Glass>
+                  <Text style={styles.actionText} numberOfLines={2}>
+                    {a.label}
+                  </Text>
+                </Pressable>
               ))}
             </View>
           </RiseIn>
@@ -685,20 +700,42 @@ const POT_LILAC = '#E7E1F0';
 /** Nice-to-haves: the spending peach, lighter (one colour family for spending, not a new hue). */
 const PEACH_SOFT = '#FDEBD5';
 
-/** The pay as a ring in parts (approved 30 Nov), with what's in the middle. */
+/** The pay as a ring in parts (approved 30 Nov), with what's in the middle: rounded segments around a dial of
+ * fine ticks, like an instrument, and a frosted centre. */
 function PlanRing({ size, parts, children }: { size: number; parts: { v: number; color: string }[]; children: ReactNode }) {
   const stroke = size > 160 ? 22 : 16;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const total = parts.reduce((a, p) => a + Math.max(0, p.v), 0) || 1;
-  const gap = parts.filter((p) => p.v > 0).length > 1 ? 6 : 0;
+  const shown = parts.filter((p) => p.v > 0).length;
+  // Round caps reach stroke/2 past each end: shorten each segment by a cap and leave a gap between.
+  const gap = shown > 1 ? 10 : 0;
+  const ticksR = r - stroke / 2 - 10;
+  const centre = (ticksR - 6) * 2;
   let at = 0;
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={inkA(0.06)} strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={inkA(0.05)} strokeWidth={stroke} fill="none" />
+        {Array.from({ length: 60 }, (_, i) => {
+          const a = (i / 60) * 2 * Math.PI;
+          const long = i % 5 === 0;
+          const r1 = ticksR - (long ? 6 : 3);
+          return (
+            <Line
+              key={`t${i}`}
+              x1={size / 2 + Math.cos(a) * r1}
+              y1={size / 2 + Math.sin(a) * r1}
+              x2={size / 2 + Math.cos(a) * ticksR}
+              y2={size / 2 + Math.sin(a) * ticksR}
+              stroke={inkA(long ? 0.22 : 0.1)}
+              strokeWidth={1}
+            />
+          );
+        })}
         {parts.map((p, i) => {
           const len = (Math.max(0, p.v) / total) * c;
+          const draw = shown > 1 ? Math.max(0.1, len - gap - stroke) : len;
           const seg = (
             <Circle
               key={i}
@@ -707,16 +744,17 @@ function PlanRing({ size, parts, children }: { size: number; parts: { v: number;
               r={r}
               stroke={p.color}
               strokeWidth={stroke}
+              strokeLinecap={shown > 1 ? 'round' : 'butt'}
               fill="none"
-              strokeDasharray={`${Math.max(0, len - gap)} ${c}`}
-              strokeDashoffset={-at}
+              strokeDasharray={`${draw} ${c}`}
+              strokeDashoffset={-(at + (shown > 1 ? stroke / 2 + gap / 2 : 0))}
             />
           );
           at += len;
           return p.v > 0 ? seg : null;
         })}
       </Svg>
-      <View style={{ alignItems: 'center', maxWidth: size - stroke * 2 - 8 }}>{children}</View>
+      <View style={[styles.ringCentre, { width: centre, height: centre, borderRadius: centre / 2 }]}>{children}</View>
     </View>
   );
 }
@@ -1196,9 +1234,14 @@ const styles = themed(() =>
     ringLabel: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
     ringAmount: { fontFamily: fonts.medium, fontSize: 32, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 2 },
     ringSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, marginTop: 4 },
-    legendRow: { flexDirection: 'row', alignSelf: 'stretch' },
-    legendCol: { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: 4 },
-    legendDivider: { borderLeftWidth: 1, borderLeftColor: inkA(0.08) },
+    legendRow: { flexDirection: 'row', alignSelf: 'stretch', gap: 8 },
+    tile: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 12, gap: 4 },
+    tileBar: { width: 24, height: 4, borderRadius: 2, marginBottom: 4 },
+    actions: { flexDirection: 'row', alignSelf: 'stretch', gap: 8, marginTop: -4 },
+    actionCol: { flex: 1, alignItems: 'center', gap: 8 },
+    action: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
+    actionText: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: colors.ink, textAlign: 'center' },
+    ringCentre: { alignItems: 'center', justifyContent: 'center', backgroundColor: glassA(0.55), borderWidth: StyleSheet.hairlineWidth, borderColor: inkA(0.08) },
     legend: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     legendDot: { width: 10, height: 10, borderRadius: 3 },
     legendLabel: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 12, color: colors.muted },

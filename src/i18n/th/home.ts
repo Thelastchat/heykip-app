@@ -547,6 +547,8 @@ const th: Record<string, string> = {
   'About {daily} a day · when bills go up, Kip trims “Nice to have” first': 'ประมาณวันละ {daily} · บิลเพิ่มเมื่อไหร่ Kip ลดก้อน “ใช้ตามใจ” ก่อนเสมอ',
   'Spending money': 'เงินใช้จ่าย',
   'Must-haves': 'จำเป็น',
+  'Ask Kip': 'ถาม Kip',
+  'Your subscriptions': 'ค่าสมาชิก',
   'Goal': 'เป้าหมาย',
   'Nice to have': 'ใช้ตามใจ',
   'Unspent money isn’t lost': 'ใช้ไม่หมด ไม่หายไปไหน',
