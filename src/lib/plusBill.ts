@@ -4,13 +4,14 @@
 //
 // Money rules (the same as any bill):
 //   · Free week: no bill. The Subscriptions page says when it ends and that Kip adds it then.
-//   · Monthly: a bill of what was charged, on its renewal day. Yearly: set aside total ÷ 12 for the next renewal.
+//   · Monthly: a bill of what was charged, on its renewal day. Yearly: set aside total ÷ 12 (฿10 steps) for the next
+//     renewal — always ÷ 12, since a year was just paid (30 Nov: Apple's test mode renews a yearly plan within hours,
+//     which made the whole ฿699 land on one month).
 //   · Adding it takes from Kip's bill guess, then fun money, then the goal (addBill) — never living costs or the net.
 //   · A new price (an intro price ending, Apple changing prices): the bill follows it, and Kip says so on Home.
 //   · Plus ends: the bill goes and its money goes to the goal (removeBill), like cancelling any subscription.
 //   · Paid in another currency: left alone (no guessing at exchange rates).
 import { addBill, removeBill, type BillItem, type MonthBudget } from '@/lib/budget';
-import { yearlySetAside } from '@/lib/everymonth';
 import { isoDay } from '@/lib/setup/plan';
 import { PLUS_BILL } from '@/lib/subscriptions';
 
@@ -50,12 +51,12 @@ export function syncPlusBill(m: MonthBudget, plan: string, price: PlusPrice | nu
   const yearly = price.period === 'yearly';
   const due = `${renews.getFullYear()}-${String(renews.getMonth() + 1).padStart(2, '0')}`;
   const want: Omit<BillItem, 'name' | 'amount'> & { amount: number } = yearly
-    ? { amount: yearlySetAside(charge, due, 0, now), yearly: { total: charge, due, since: isoDay(now) }, day: renews.getDate(), type: 'other' }
+    ? { amount: Math.ceil(charge / 12 / 10) * 10, yearly: { total: charge, due, since: isoDay(now) }, day: renews.getDate(), type: 'other' }
     : { amount: charge, day: renews.getDate(), type: 'other' };
 
   if (i >= 0) {
     const b = items[i];
-    if (chargeOf(b) === charge && !!b.yearly === yearly) {
+    if (chargeOf(b) === charge && !!b.yearly === yearly && b.amount === want.amount) {
       // Same price: only follow a new renewal date (a year paid → the next one is due a year later).
       if (yearly ? b.yearly!.due === due : b.day === want.day) return null;
       return { ...m, bills: { ...m.bills, items: items.map((x, k) => (k === i ? { ...x, ...want, name: PLUS_BILL } : x)) } };
@@ -64,6 +65,8 @@ export function syncPlusBill(m: MonthBudget, plan: string, price: PlusPrice | nu
   const base = i >= 0 ? removeBill(m, i) : m;
   const { amount, ...extra } = want;
   const r = addBill(base, PLUS_BILL, amount, extra);
+  // Same price, only what it takes each month was wrong (an older yearly bill): fix it quietly, no "price changed" note.
+  if (i >= 0 && chargeOf(items[i]) === charge && !!items[i].yearly === yearly) return { ...r.month, plusNote: m.plusNote };
   return {
     ...r.month,
     plusNote: { kind: i >= 0 ? 'changed' : 'added', charge, yearly, perMonth: amount, was: i >= 0 ? chargeOf(items[i]) : undefined, fromFun: r.fromFun, fromGoal: r.fromGoal },

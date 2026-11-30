@@ -1453,6 +1453,13 @@ for (let n = 0; n < 2000; n++) {
     check('Plus bill: a new price replaces the old one (one bill, not two)', (b.bills.items ?? []).filter((x) => x.name === PLUS_BILL).length === 1 && plusOf(b)?.amount === price + 30 && b.plusNote?.was === price, () => b.plusNote);
     const y = syncPlusBill(m0, 'yearly', { amount: 899, currency: 'THB', period: 'yearly', renews_at: renews(12) }, now)!;
     check('Plus bill: yearly sets aside total ÷ 12 (฿10 steps)', plusOf(y)?.yearly?.total === 899 && plusOf(y)?.amount === 80, () => plusOf(y));
+    // Apple's test mode renews a yearly plan within hours: still ÷ 12, never the whole year on one month (30 Nov).
+    const ys = syncPlusBill(m0, 'yearly', { amount: 699, currency: 'THB', period: 'yearly', renews_at: new Date(now.getTime() + 3 * 3600e3).toISOString() }, now)!;
+    check('Plus bill: yearly renewing soon (test mode) still sets aside ÷ 12', plusOf(ys)?.amount === 60 && plusOf(ys)?.yearly?.total === 699, () => plusOf(ys));
+    // An older yearly bill that took the whole ฿700 this month is fixed to ฿60, the difference goes back, no price note.
+    const old = { ...ys, plusNote: undefined, bills: { ...ys.bills, items: (ys.bills.items ?? []).map((x) => (x.name === PLUS_BILL ? { ...x, amount: 700 } : x)) } };
+    const fixed = syncPlusBill(old, 'yearly', { amount: 699, currency: 'THB', period: 'yearly', renews_at: new Date(now.getTime() + 3 * 3600e3).toISOString() }, now);
+    check('Plus bill: an old ฿700-a-month yearly bill is fixed to ฿60, quietly', !!fixed && plusOf(fixed)?.amount === 60 && !fixed.plusNote && (fixed.bills.items ?? []).filter((x) => x.name === PLUS_BILL).length === 1, () => fixed && plusOf(fixed));
     const g = syncPlusBill(a, 'free', null, now)!;
     check('Plus bill: when Plus ends the bill goes and its money goes to the goal', !plusOf(g) && g.goalExtra >= a.goalExtra && g.plusNote?.kind === 'gone', () => g.plusNote);
   }
