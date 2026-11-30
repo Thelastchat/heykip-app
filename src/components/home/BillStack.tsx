@@ -266,7 +266,8 @@ export function BillStack({ bills, onPaid, subs }: { bills: Bill[]; onPaid: (key
 // Every card its own brand colour (approved sketch), round the palette by position so two neighbours never match.
 // The icon is a white circle with a dark glyph on all of them. Dark cards (black, orange) get light text.
 const PALETTE = () => [colors.lime, colors.lavender, colors.solid, colors.orange, colors.peach, colors.sky, colors.sage];
-const DARK_CARD = () => new Set([colors.solid, colors.orange]);
+// White text only on the black card: on orange it measured 2.8:1 (too faint), dark text there is 6.7:1.
+const DARK_CARD = () => new Set([colors.solid]);
 
 /** A solid brand-colour card — or frosted grey once it's paid. */
 function Card({ color, paid, style, children }: { color: string; paid: boolean; style: StyleProp<ViewStyle>; children: ReactNode }) {
