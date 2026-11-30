@@ -111,16 +111,18 @@ async function unseeable(page) {
       if (op < 0.3) continue; // faded on purpose
       const top = document.elementFromPoint(b.left + Math.min(20, b.width / 2), b.top + b.height / 2);
       let pinned = false;
-      if (top && !e.contains(top) && !top.contains(e))
+      const covered = !!top && !e.contains(top) && !top.contains(e); // under a sheet, a row's swipe actions…
+      if (covered)
         for (let n = top; n; n = n.parentElement) {
           const ps = getComputedStyle(n).position;
           const r = n.getBoundingClientRect();
-          if ((ps === 'fixed' || ps === 'absolute') && r.bottom >= innerHeight - 2 && r.width > innerWidth * 0.6) {
+          // a bar pinned to the bottom (not a full-screen layer, which covers everything on purpose)
+          if ((ps === 'fixed' || ps === 'absolute') && r.bottom >= innerHeight - 2 && r.width > innerWidth * 0.6 && r.height < innerHeight * 0.4 && getComputedStyle(n).pointerEvents !== 'none') {
             pinned = true;
             break;
           }
         }
-      out.push({ text: e.textContent.trim().slice(0, 32), color: (s.color.match(/[\d.]+/g) || []).map(Number), box: [b.left, b.top, b.width, b.height], pinned, dpr: devicePixelRatio });
+      out.push({ text: e.textContent.trim().slice(0, 32), color: (s.color.match(/[\d.]+/g) || []).map(Number), box: [b.left, b.top, b.width, b.height], pinned, covered, dpr: devicePixelRatio });
     }
     return out;
   });
@@ -133,6 +135,7 @@ async function unseeable(page) {
       hidden.push(it.text);
       continue;
     }
+    if (it.covered) continue; // under an open sheet or behind a row on purpose: its pixels aren't its own
     const d = it.dpr;
     const counts = new Map();
     const [x0, y0, w, h] = it.box.map((v) => Math.round(v * d));
