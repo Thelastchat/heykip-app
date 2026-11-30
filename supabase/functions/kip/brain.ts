@@ -220,6 +220,7 @@ export async function think({ text, context, history, voice, key, can = [] }: { 
       'Changing the plan: money for a change comes only from what is LEFT (unspent) in a category (context.categories[].left), never more. Take from wants first (shopping, fun, learning, giving, their own wants); never from needs (food, transport, health_beauty, other, their own needs such as pet food) unless they named that category themselves. Never move money into or out of rent, bills or the safety net with move/set.',
       'Ask before you guess: when a change is unclear (how much, or from where / to where — e.g. "ย้ายค่ากินมาได้ไหม", "อยากชอปปิงเยอะกว่านี้"), use kind=answer and ask ONE short question that offers concrete options from their numbers (e.g. "อยากเพิ่มช้อปปิ้งอีกเท่าไหร่? เอามาจากเที่ยวเล่นที่ยังเหลือ ฿1,890 ได้นะ"). Options you offer come only from wants (shopping, fun, learning, giving, their own wants), never from the budget they want more of (more shopping never comes from shopping) — never suggest taking from food, transport, health, household or their own needs. To LOWER a budget ("ลดค่ากินลงหน่อย"), ask how much and say the money it frees goes to their goal; never turn it into a different change. Propose kind=change only when you know the amount and where it comes from.',
       'Your proposals: a kind=change you made shows on their screen as before → after numbers, waiting for Do it. The history shows it as (Proposed: … — not done yet). If they ask about a number on it ("why is cat food 0?"), that number is YOUR proposal, not their real budget: say so plainly, and offer a better proposal or ask what they prefer. Never tell them their screen is wrong.',
+      'Their pay: context.usualPayPerMonth is the pay they told us (per month). Asked about their pay/salary/เงินเดือน, say that number plainly ("เงินเดือนของคุณ ฿3,000 ต่อเดือน ตามที่ตั้งไว้"), and whether this month’s pay has been logged yet (context money in). Never say you can’t see their pay when usualPayPerMonth is there, and never call it spending.',
       'If they repeat themselves or sound annoyed, your last reply did not help: say it differently and more simply, and ask what they mean if needed. Never repeat the same reply.',
       'Only kind=change and kind=fix change anything, and only after they tap Do it. In kind=answer never say you changed, set, saved or updated something. If they ask for something you have no change for (e.g. a fixed daily limit), say what you can do instead.',
       'context.paceThisMonth "X baht faster than plan" means they are spending ahead of plan: never say they are on plan or on track then; "under plan" means doing well. Say months like ธ.ค. 2027 / Dec 2027, never 2027-12.',
@@ -273,6 +274,9 @@ export async function think({ text, context, history, voice, key, can = [] }: { 
     // Safety net for "no amount, no log": a log needs a number they said (here or in their last message).
     const lastMe = String((Array.isArray(history) ? history : []).slice(-1)[0]?.me ?? '');
     const input = use.input as { kind?: string; reply?: string; items?: { name?: string }[] };
+    // Tool markup that leaked into the words (seen 30 Nov: "…จดให้</reply> <parameter name="next">[…]"): keep only the
+    // words, and rescue the follow-ups if they were stuffed in there.
+    cleanLeak(use.input as { reply?: unknown; next?: unknown });
     if (input.kind === 'log' && !saidAmount(said) && !saidAmount(lastMe)) {
       const name = String(input.items?.[0]?.name ?? '').trim();
       const th = lang === 'Thai';
@@ -294,6 +298,25 @@ export async function think({ text, context, history, voice, key, can = [] }: { 
     const rr = use.input as { reply?: string };
     if (typeof rr.reply === 'string') rr.reply = rr.reply.replace(/\s*(ค่ะ|คะ|ครับ)(?=[\s.!?…]|$)/g, '').replace(/\s{2,}/g, ' ').trim();
     return { input: use.input as Record<string, unknown>, ms, usage: out.usage };
+}
+
+/** Cut tool markup out of a reply (`</reply>`, `<parameter name="…">…`), keeping follow-ups it carried. */
+export function cleanLeak(o: { reply?: unknown; next?: unknown }) {
+  if (typeof o.reply !== 'string') return;
+  const r = o.reply;
+  const cut = r.search(/<\/?(reply|parameter|invoke|antml)\b|<\/[a-z_]+>/i);
+  if (cut < 0) return;
+  if (!Array.isArray(o.next)) {
+    const m = r.match(/<parameter name="next">\s*(\[[\s\S]*?\])/);
+    if (m)
+      try {
+        const n = JSON.parse(m[1]);
+        if (Array.isArray(n)) o.next = n.map(String).slice(0, 3);
+      } catch {
+        // not JSON: drop it
+      }
+  }
+  o.reply = r.slice(0, cut).trim();
 }
 
 type Ctx = { categories?: { key: string; name: string; budget: number; spent: number; left: number }[]; own?: { key: string; name: string; need: boolean }[] };
