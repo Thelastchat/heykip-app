@@ -171,7 +171,8 @@ export function MonthScreen({
   return (
     <View style={{ flex: 1 }}>
       <GlowBackground />
-      <ScrollView {...tourScroll.props} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, 16) + 100 }} showsVerticalScrollIndicator={false}>
+      {/* room at the bottom for the footer (Tell Kip, Looks good, the tab bar), so the last lines aren't hidden under it */}
+      <ScrollView {...tourScroll.props} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, 16) + (isPlus ? 84 : 0) + (back ? 96 : 110) }} showsVerticalScrollIndicator={false}>
         <View style={{ paddingHorizontal: 18 }}>
           <ScreenHeader
             title={t('Your saving plan')}

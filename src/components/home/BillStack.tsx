@@ -186,7 +186,7 @@ export function BillStack({ bills, onPaid, subs }: { bills: Bill[]; onPaid: (key
                 <View style={styles.strip}>
                   <View style={[styles.ic, { backgroundColor: b.paid ? colors.ink : '#FFFFFF' }]}>{b.paid ? <Check /> : <GlyphIcon g={g} color="#111111" size={24} />}</View>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={[styles.name, b.paid && styles.done, dark && styles.onDark]} numberOfLines={1}>
+                    <Text style={[styles.name, b.paid && styles.paidInk, b.paid && styles.done, dark && styles.onDark]} numberOfLines={1}>
                       {b.name}
                     </Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -205,7 +205,7 @@ export function BillStack({ bills, onPaid, subs }: { bills: Bill[]; onPaid: (key
                     </View>
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={[styles.amt, b.paid && styles.done, dark && styles.onDark]}>
+                    <Text style={[styles.amt, b.paid && styles.paidInk, b.paid && styles.done, dark && styles.onDark]}>
                       {(b.estimate || b.varies) && !b.paid
                         ? t('about {amount}', { amount: baht(b.amount) })
                         : b.paid && b.actual !== undefined
@@ -333,7 +333,7 @@ function SlideToPay({ onDone }: { onDone: () => void }) {
 
 const styles = themed(() =>
   StyleSheet.create({
-    soon: { fontFamily: fonts.semibold, color: colors.ink },
+    soon: { fontFamily: fonts.semibold, color: '#111111' },
     onColor: { color: '#111111', opacity: 0.68 }, // the second line on a coloured card: dark, never grey
     onDark: { color: '#FFFFFF' },
     onDarkSub: { color: '#FFFFFF', opacity: 0.78 },
@@ -341,7 +341,7 @@ const styles = themed(() =>
     lateDark: { color: colors.lime },
     subs: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, marginTop: 8, paddingHorizontal: 14, borderRadius: 20, backgroundColor: glassA(0.5) },
     editPill: { borderRadius: 999, backgroundColor: inkA(0.06), paddingHorizontal: 10, paddingVertical: 4 },
-    editText: { fontFamily: fonts.medium, fontSize: 12, color: colors.ink },
+    editText: { fontFamily: fonts.medium, fontSize: 12, color: '#111111' },
     sum: { marginBottom: 14 },
     sumText: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
     cardShadow: { boxShadow: '0 -6px 16px rgba(17,17,17,0.045)' },
@@ -349,13 +349,15 @@ const styles = themed(() =>
     card: { paddingHorizontal: 16, paddingVertical: 14 },
     strip: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 44 },
     ic: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-    name: { fontFamily: fonts.medium, fontSize: 17, letterSpacing: -0.2, color: colors.ink },
+    // Coloured cards stay light in dark mode, so the text on them is always dark (a paid card is glass: paidInk).
+    name: { fontFamily: fonts.medium, fontSize: 17, letterSpacing: -0.2, color: '#111111' },
+    paidInk: { color: colors.ink },
     sub: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
-    amt: { fontFamily: fonts.medium, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] },
+    amt: { fontFamily: fonts.medium, fontSize: 17, color: '#111111', fontVariant: ['tabular-nums'] },
     done: { textDecorationLine: 'line-through', opacity: 0.45 },
-    slide: { marginTop: 16, height: 50, borderRadius: 999, backgroundColor: whiteA(0.6), borderWidth: 1, borderColor: inkA(0.06), justifyContent: 'center', overflow: 'hidden' },
+    slide: { marginTop: 16, height: 50, borderRadius: 999, backgroundColor: whiteA(0.6), borderWidth: 1, borderColor: 'rgba(17,17,17,0.06)', justifyContent: 'center', overflow: 'hidden' },
     fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 999, backgroundColor: colors.limeDeep },
-    slideText: { textAlign: 'center', paddingLeft: 34, fontFamily: fonts.medium, fontSize: 14, color: colors.ink, opacity: 0.75 },
+    slideText: { textAlign: 'center', paddingLeft: 34, fontFamily: fonts.medium, fontSize: 14, color: '#111111', opacity: 0.75 },
     knob: {
       position: 'absolute',
       left: 3,
