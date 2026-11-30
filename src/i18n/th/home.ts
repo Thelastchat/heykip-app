@@ -530,6 +530,27 @@ const th: Record<string, string> = {
   'Update pay': 'แก้เงินเดือน',
   'See bills': 'ดูบิล',
   'Adjust plan': 'ปรับแผน',
+  // Pay plan redesign (approved 30 Nov)
+  'Your pay plan': 'แผนเงินเดือน',
+  '{from} – {to} · this pay cycle': '{from} – {to} · รอบเงินเดือนนี้',
+  'Your plan fits your pay': 'แผนพอดีกับเงินเดือน',
+  'Saved first': 'เก็บก่อนใช้',
+  'Bills to pay': 'บิลที่ต้องจ่าย',
+  'The moment your pay lands, these come out first — before you can spend them.': 'เงินเดือนเข้าปุ๊บ แยก 2 ก้อนนี้ออกก่อน จะได้ไม่เผลอใช้ไป',
+  '{saved} of {target} saved': 'เก็บแล้ว {saved} จาก {target}',
+  'Reached in {when}': 'ถึงเป้า {when}',
+  '3 months of basic costs, for getting sick or losing a job.': 'เท่าค่าใช้จ่ายจำเป็น 3 เดือน ไว้ใช้ตอนป่วยหรือตกงาน',
+  'Once it’s full, this money goes to your goal.': 'ครบแล้ว ก้อนนี้ไปเข้าเป้าหมายแทน',
+  'Set aside whole, never mixed with spending money.': 'กันไว้ทั้งก้อน ไม่ปนกับเงินใช้จ่าย',
+  'Room for other bills': 'เผื่อบิลอื่นๆ',
+  'Kip’s estimate — it shrinks as you add real ones': 'Kip กะไว้ให้ ใส่บิลจริงแล้วยอดนี้จะลดลง',
+  'About {daily} a day · when bills go up, Kip trims “Nice to have” first': 'ประมาณวันละ {daily} · บิลเพิ่มเมื่อไหร่ Kip ลดก้อน “ใช้ตามใจ” ก่อนเสมอ',
+  'Spending money': 'เงินใช้จ่าย',
+  'Must-haves': 'จำเป็น',
+  'Goal': 'เป้าหมาย',
+  'Nice to have': 'ใช้ตามใจ',
+  'Unspent money isn’t lost': 'ใช้ไม่หมด ไม่หายไปไหน',
+  'Spending money you didn’t use, and bill money set aside but not needed, moves to your safety net on payday.': 'เงินใช้จ่ายที่เหลือ กับเงินที่เผื่อบิลไว้แต่ไม่ได้จ่าย ย้ายเข้าเงินสำรองให้ตอนเงินเดือนออก',
 };
 
 export default th;

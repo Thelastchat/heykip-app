@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle } from 'react-native-svg';
 
 import { FormScroll } from '@/components/FormScroll';
 import { KeyboardSafe } from '@/components/KeyboardSafe';
@@ -43,7 +44,7 @@ import {
   type MonthBudget,
 } from '@/lib/budget';
 import { monthShort, t } from '@/lib/i18n';
-import { CAT_ICON3D, ICON3D, type Icon3D } from '@/lib/icons3d';
+import { CAT_ICON3D, goalIcon3D, ICON3D, type Icon3D } from '@/lib/icons3d';
 import { baht } from '@/lib/money';
 import { isoDay, shortDate } from '@/lib/setup/plan';
 import { colors, fonts, glow, money, radius, glassA, inkA, themed, whiteA, blackA } from '@/theme';
@@ -90,6 +91,7 @@ export function MonthScreen({
   openSubs = false,
   openEdit,
   back = true,
+  progress,
 }: {
   month: MonthBudget | null;
   loading: boolean;
@@ -108,6 +110,8 @@ export function MonthScreen({
   openEdit?: string;
   /** As the tab (false): no back arrow, no Looks good, and room for the bar. */
   back?: boolean;
+  /** For the two saving cards (approved 30 Nov): how far the goal and the safety net have got. */
+  progress?: { goalSaved: number; goalTarget: number; goalWhen: string | null; goalIcon: Icon3D; safetySaved: number };
 }) {
   const textStep = useTextStep();
   const insets = useSafeAreaInsets();
@@ -151,6 +155,13 @@ export function MonthScreen({
   const saving = savingTotal(month);
   const bills = billsTotal(month);
   const overPay = Math.max(0, saving + bills + spending - month.income);
+  const planned = saving + bills + spending;
+  // Must-haves and nice-to-haves (the same split bills use: nice-to-haves bend first).
+  const isNeedKey = (k: CatKey) => ['food', 'transport', 'health_beauty', 'other'].includes(k) || (isCustom(k) && !!CATEGORY[k]?.need);
+  const needs = month.spend.filter((x) => isNeedKey(x.key));
+  const wants = month.spend.filter((x) => !isNeedKey(x.key));
+  const needSum = needs.reduce((a, x) => a + x.amount, 0);
+  const wantSum = wants.reduce((a, x) => a + x.amount, 0);
   const tight = isTight(month.inputs);
   const goalAmount = month.goal.amount + month.goalExtra;
 
@@ -175,27 +186,44 @@ export function MonthScreen({
       <ScrollView {...tourScroll.props} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, 16) + (isPlus ? 84 : 0) + (back ? 96 : 110) }} showsVerticalScrollIndicator={false}>
         <View style={{ paddingHorizontal: 18 }}>
           <ScreenHeader
-            title={t('Your saving plan')}
+            title={t('Your pay plan')}
             back={back}
           />
         </View>
 
-        <RiseIn delay={40} style={{ paddingHorizontal: 22, paddingTop: 22 }}>
-          <Text style={styles.heroLabel}>{t('{from} – {to} · your pay', { from: shortDate(from), to: shortDate(to) })}</Text>
-          <Text style={styles.big}>
-            <Text style={{ fontSize: 26, fontFamily: fonts.regular }}>฿</Text>
-            {month.income.toLocaleString('en-US')}
-          </Text>
-        </RiseIn>
-
-        {/* where every baht goes */}
+        {/* Where the pay goes (approved 30 Nov): a ring in three parts, each with its amount and share. */}
         <View ref={tourSpot('planFlow')} collapsable={false}>
-          <RiseIn delay={90} style={styles.flowBar}>
-            <FlowPart flex={saving} color={colors.limeDeep} label={t('Saving')} amount={saving} delay={0} kind="accent" />
-            <FlowPart flex={bills} color={colors.solid} label={t('Bills')} amount={bills} delay={100} kind="solid" />
-            <FlowPart flex={spending} color={glassA(0.78)} label={t('To spend')} amount={spending} delay={200} kind="plain" />
+          <RiseIn delay={40} style={styles.hero}>
+            <PlanRing
+              size={124}
+              parts={[
+                { v: saving, color: colors.limeDeep },
+                { v: bills, color: colors.ink },
+                { v: spending, color: colors.peach },
+              ]}>
+              <Text style={styles.ringLabel}>{t('Pay')}</Text>
+              <Text style={styles.ringAmount} numberOfLines={1} adjustsFontSizeToFit>
+                {baht(month.income)}
+              </Text>
+            </PlanRing>
+            <View style={{ flex: 1, gap: 10 }}>
+              {[
+                { label: t('Saved first'), v: saving, color: colors.limeDeep },
+                { label: t('Bills to pay'), v: bills, color: colors.ink },
+                { label: t('Spending money'), v: spending, color: colors.peach },
+              ].map((x) => (
+                <View key={x.label} style={styles.legend}>
+                  <View style={[styles.legendDot, { backgroundColor: x.color }]} />
+                  <Text style={styles.legendLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                    {x.label}
+                  </Text>
+                  <Text style={styles.legendAmount}>{baht(x.v)}</Text>
+                  <Text style={styles.legendPct}>{planned > 0 ? `${Math.round((x.v / planned) * 100)}%` : ''}</Text>
+                </View>
+              ))}
+            </View>
           </RiseIn>
-          <Text style={styles.note}>{t('Every baht has a job: saving goes first, then bills, then what’s left is yours to spend.')}</Text>
+          <Text style={[styles.note, { marginTop: 14 }]}>{t('{from} – {to} · this pay cycle', { from: shortDate(from), to: shortDate(to) })}</Text>
           {/* Pay that can't carry the plan, said plainly and kindly (never red): more than the pay, or only the basics. */}
           {overPay > 0 ? (
             <View style={styles.tight}>
@@ -207,37 +235,53 @@ export function MonthScreen({
               <Kip mood="happy" size={28} plain />
               <Text style={styles.tightText}>{t('{pay} is tight, so this plan covers the basics first. Saving starts when there’s room.', { pay: baht(month.income) })}</Text>
             </View>
-          ) : null}
+          ) : (
+            <View style={styles.fits}>
+              <Check size={12} color={colors.onAccent} weight="bold" />
+              <Text style={styles.fitsText}>{t('Your plan fits your pay')}</Text>
+            </View>
+          )}
         </View>
 
-        {/* 1 · Saving first */}
+        {/* 1 · Saved first: the goal and the safety net as two clear pots (approved 30 Nov). */}
         <View ref={tourSpot('planSaving')} collapsable={false}>
-          <Section n={1} title={t('Saving first')} right={t('{amt} · on payday', { amt: baht(saving) })} />
-          <RiseIn delay={140} style={styles.cardWrap}>
-            <Glass radius={26} innerStyle={styles.card}>
-              <Row
-                icon={month.goal.isSafetyNet ? 'shield' : 'plane'}
-                title={month.goal.title}
-                sub={month.goalExtra > 0 ? t('Includes {amt} moved from your budgets', { amt: baht(month.goalExtra) }) : t('Goes out first, every payday')}
-                amount={baht(goalAmount)}
-                amountSub={t('a month')}
+          <Section n={1} title={t('Saved first')} right={baht(saving)} why={t('The moment your pay lands, these come out first — before you can spend them.')} />
+          <RiseIn delay={140} style={[styles.cardWrap, { flexDirection: 'row', gap: 10 }]}>
+            {!month.goal.isSafetyNet && (
+              <Pot
+                tint={colors.lime}
+                kind={t('Goal')}
+                icon={progress?.goalIcon ?? 'plane'}
+                name={month.goal.title}
+                perMonth={goalAmount}
+                saved={progress?.goalSaved ?? null}
+                target={progress?.goalTarget ?? 0}
+                lines={[
+                  progress && progress.goalTarget > 0 ? t('{saved} of {target} saved', { saved: baht(progress.goalSaved), target: baht(progress.goalTarget) }) : '',
+                  progress?.goalWhen ? t('Reached in {when}', { when: progress.goalWhen }) : '',
+                  month.goalExtra > 0 ? t('Includes {amt} moved from your budgets', { amt: baht(month.goalExtra) }) : '',
+                ]}
               />
-              {!month.goal.isSafetyNet && (
-                <Row
-                  icon="shield"
-                  title={t('Safety net')}
-                  sub={t('Until you have {amt} — 3 months of basics', { amt: baht(month.safety.target) })}
-                  amount={baht(month.safety.amount)}
-                  amountSub={t('a month')}
-                  divider
-                />
-              )}
-            </Glass>
+            )}
+            <Pot
+              tint={POT_LILAC}
+              kind={t('Safety net')}
+              icon="shield"
+              name={t('For emergencies')}
+              perMonth={month.goal.isSafetyNet ? goalAmount : month.safety.amount}
+              saved={progress?.safetySaved ?? null}
+              target={month.safety.target}
+              lines={[
+                progress && month.safety.target > 0 ? t('{saved} of {target} saved', { saved: baht(progress.safetySaved), target: baht(month.safety.target) }) : '',
+                t('3 months of basic costs, for getting sick or losing a job.'),
+                month.goal.isSafetyNet ? '' : t('Once it’s full, this money goes to your goal.'),
+              ]}
+            />
           </RiseIn>
         </View>
 
         {/* 2 · Bills */}
-        <Section n={2} spot="planBills" title={t('Bills')} right={baht(bills)} />
+        <Section n={2} spot="planBills" title={t('Bills to pay')} right={baht(bills)} why={t('Set aside whole, never mixed with spending money.')} />
         <RiseIn delay={180} style={styles.cardWrap}>
           <Glass radius={26} innerStyle={styles.card}>
             {/* every bill (rent too) opens its edit sheet: rename, type, amount, how often, delete */}
@@ -263,8 +307,8 @@ export function MonthScreen({
             <Pressable onPress={() => setSheet({ stage: 'guess' })} accessibilityRole="button" accessibilityLabel={t('Change Kip’s bill guess')}>
               <Row
                 glyph={{ name: 'Other bills', tint: colors.sand }}
-                title={t('Other bills')}
-                sub={t('Kip’s guess — shrinks as you add real ones')}
+                title={t('Room for other bills')}
+                sub={t('Kip’s estimate — it shrinks as you add real ones')}
                 amount={`~${baht(month.bills.guess)}`}
                 divider
                 right={<CaretRight size={14} color={colors.faint} />}
@@ -285,40 +329,70 @@ export function MonthScreen({
         </RiseIn>
         {notice ? <Text style={[styles.note, { color: colors.ink }]}>{notice}</Text> : null}
 
-        {/* 3 · Spending */}
-        <Section n={3} spot="planSpend" below title={t('Spending budget a month')} right={t('{total} · {daily} a day', { total: baht(spending), daily: baht(dailyOf(month)) })} />
-        <RiseIn delay={220} style={styles.cardWrap}>
+        {/* 3 · Spending, as must-haves and nice-to-haves (approved 30 Nov): bills take from nice-to-haves first. */}
+        <Section
+          n={3}
+          spot="planSpend"
+          title={t('Spending money')}
+          right={baht(spending)}
+          why={t('About {daily} a day · when bills go up, Kip trims “Nice to have” first', { daily: baht(dailyOf(month)) })}
+        />
+        {needs.length > 0 && wants.length > 0 && (
+          <View style={styles.split}>
+            <View style={{ flex: needSum, backgroundColor: colors.peach, borderRadius: 99 }} />
+            <View style={{ flex: wantSum, backgroundColor: colors.pink, borderRadius: 99 }} />
+          </View>
+        )}
+        {[
+          { label: t('Must-haves'), list: needs, sum: needSum, tint: colors.peach },
+          { label: t('Nice to have'), list: wants, sum: wantSum, tint: colors.pink },
+        ]
+          .filter((g) => g.list.length > 0)
+          .map((g, gi) => (
+            <View key={g.label}>
+              <View style={styles.group}>
+                <View style={[styles.legendDot, { backgroundColor: g.tint }]} />
+                <Text style={styles.groupLabel}>{g.label}</Text>
+                <Text style={styles.groupSum}>{baht(g.sum)}</Text>
+              </View>
+              <RiseIn delay={220 + gi * 40} style={styles.cardWrap}>
+                <Glass radius={26} innerStyle={styles.card}>
+                  {g.list.map((s, i) => {
+                    const c = CATEGORY[s.key];
+                    const used = spent?.[s.key] ?? 0;
+                    const left = Math.max(0, s.amount - used);
+                    return (
+                      <Pressable
+                        key={s.key}
+                        onPress={() => (isCustom(s.key) ? setOwn(s.key) : edit(s.key))}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('{name}, {amount}, {left} left. Change', { name: c.name, amount: baht(s.amount), left: baht(left) })}
+                        style={[styles.row, i > 0 && styles.divider]}>
+                        <View style={{ width: 48, height: 48 }}>
+                          <Ring pct={s.amount ? left / s.amount : 0} size={48} stroke={4.5} color={colors.limeDeep} delay={300 + i * 60} />
+                          <Image source={ICON3D[CAT_ICON3D[s.key]]} style={{ position: 'absolute', left: 9, top: 9, width: 30, height: 30 }} contentFit="contain" />
+                        </View>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={styles.rowName}>{c.name}</Text>
+                          <Text style={styles.sub} numberOfLines={textStep ? 2 : 1}>
+                            {hintFor(s.key)}
+                          </Text>
+                        </View>
+                        <View style={{ alignItems: 'flex-end' }}>
+                          <Text style={styles.amount}>{baht(s.amount)}</Text>
+                          {spent ? <Text style={styles.sub}>{t('{amt} left', { amt: baht(left) })}</Text> : null}
+                        </View>
+                        {isPlus ? <CaretRight size={14} color={colors.faint} /> : <MiniLock />}
+                      </Pressable>
+                    );
+                  })}
+                </Glass>
+              </RiseIn>
+            </View>
+          ))}
+        <RiseIn delay={300} style={[styles.cardWrap, { marginTop: 10 }]}>
           <Glass radius={26} innerStyle={styles.card}>
-            {month.spend.map((s, i) => {
-              const c = CATEGORY[s.key];
-              const used = spent?.[s.key] ?? 0;
-              const left = Math.max(0, s.amount - used);
-              return (
-                <Pressable
-                  key={s.key}
-                  onPress={() => (isCustom(s.key) ? setOwn(s.key) : edit(s.key))}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('{name}, {amount}, {left} left. Change', { name: c.name, amount: baht(s.amount), left: baht(left) })}
-                  style={[styles.row, i > 0 && styles.divider]}>
-                  <View style={{ width: 48, height: 48 }}>
-                    <Ring pct={s.amount ? left / s.amount : 0} size={48} stroke={4.5} color={colors.limeDeep} delay={300 + i * 60} />
-                    <Image source={ICON3D[CAT_ICON3D[s.key]]} style={{ position: 'absolute', left: 9, top: 9, width: 30, height: 30 }} contentFit="contain" />
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={styles.rowName}>{c.name}</Text>
-                    <Text style={styles.sub} numberOfLines={textStep ? 2 : 1}>
-                      {hintFor(s.key)}
-                    </Text>
-                  </View>
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={styles.amount}>{baht(s.amount)}</Text>
-                    {spent ? <Text style={styles.sub}>{t('{amt} left', { amt: baht(left) })}</Text> : null}
-                  </View>
-                  {isPlus ? <CaretRight size={14} color={colors.faint} /> : <MiniLock />}
-                </Pressable>
-              );
-            })}
-            <Pressable onPress={() => setCreating(true)} accessibilityRole="button" accessibilityLabel={t('Create your own')} style={[styles.row, styles.divider]}>
+            <Pressable onPress={() => setCreating(true)} accessibilityRole="button" accessibilityLabel={t('Create your own')} style={styles.row}>
               <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: inkA(0.06), alignItems: 'center', justifyContent: 'center' }}>
                 <Plus size={18} color={colors.ink} weight="bold" />
               </View>
@@ -358,9 +432,9 @@ export function MonthScreen({
           <Glass radius={22} innerStyle={styles.leftovers}>
             <Image source={ICON3D.shield} style={{ width: 40, height: 40 }} contentFit="contain" />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: colors.ink }}>{t('Leftovers go to your safety net')}</Text>
+              <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: colors.ink }}>{t('Unspent money isn’t lost')}</Text>
               <Text style={{ fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: colors.muted }}>
-                {t('Daily money you didn’t spend, and any of my bill guess you didn’t need — moved on payday.')}
+                {t('Spending money you didn’t use, and bill money set aside but not needed, moves to your safety net on payday.')}
               </Text>
             </View>
           </Glass>
@@ -582,7 +656,7 @@ function MiniLock() {
   );
 }
 
-function Section({ n, title, right, spot, below }: { n: number; title: string; right: string; spot?: TourSpot; below?: boolean }) {
+function Section({ n, title, right, spot, below, why }: { n: number; title: string; right: string; spot?: TourSpot; below?: boolean; why?: string }) {
   return (
     <View style={{ paddingTop: 28 }}>
       <View
@@ -597,8 +671,77 @@ function Section({ n, title, right, spot, below }: { n: number; title: string; r
             {below && <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{right}</Text>}
           </View>
         </View>
-        {!below && <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{right}</Text>}
+        {!below && <Text style={styles.sectionRight}>{right}</Text>}
       </View>
+      {why ? <Text style={styles.why}>{why}</Text> : null}
+    </View>
+  );
+}
+
+/** The safety net's card: the light lilac in both looks, so its dark text always reads (like the lime goal card). */
+const POT_LILAC = '#E7E1F0';
+
+/** The pay as a ring in parts (approved 30 Nov), with what's in the middle. */
+function PlanRing({ size, parts, children }: { size: number; parts: { v: number; color: string }[]; children: ReactNode }) {
+  const stroke = 16;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const total = parts.reduce((a, p) => a + Math.max(0, p.v), 0) || 1;
+  const gap = parts.filter((p) => p.v > 0).length > 1 ? 4 : 0;
+  let at = 0;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={inkA(0.06)} strokeWidth={stroke} fill="none" />
+        {parts.map((p, i) => {
+          const len = (Math.max(0, p.v) / total) * c;
+          const seg = (
+            <Circle
+              key={i}
+              cx={size / 2}
+              cy={size / 2}
+              r={r}
+              stroke={p.color}
+              strokeWidth={stroke}
+              fill="none"
+              strokeDasharray={`${Math.max(0, len - gap)} ${c}`}
+              strokeDashoffset={-at}
+            />
+          );
+          at += len;
+          return p.v > 0 ? seg : null;
+        })}
+      </Svg>
+      <View style={{ alignItems: 'center', maxWidth: size - stroke * 2 - 8 }}>{children}</View>
+    </View>
+  );
+}
+
+/** One saving pot: what it is, what goes in each month, and how far it has got. Text stays dark on the pastel. */
+function Pot({ tint, kind, icon, name, perMonth, saved, target, lines }: { tint: string; kind: string; icon: Icon3D; name: string; perMonth: number; saved: number | null; target: number; lines: string[] }) {
+  return (
+    <View style={[styles.pot, { backgroundColor: tint }]}>
+      <View style={styles.potChip}>
+        <Text style={styles.potChipText}>{kind}</Text>
+      </View>
+      <Image source={ICON3D[icon]} style={{ width: 44, height: 44 }} contentFit="contain" />
+      <Text style={styles.potName} numberOfLines={2}>
+        {name}
+      </Text>
+      <Text style={styles.potAmount}>
+        {baht(perMonth)}
+        <Text style={styles.potPer}> {t('/ month')}</Text>
+      </Text>
+      {saved !== null && target > 0 && (
+        <View style={styles.potTrack}>
+          <View style={[styles.potFill, { width: `${Math.max(3, Math.min(100, (saved / target) * 100))}%` }]} />
+        </View>
+      )}
+      {lines.filter(Boolean).map((l) => (
+        <Text key={l} style={styles.potLine}>
+          {l}
+        </Text>
+      ))}
     </View>
   );
 }
@@ -1043,6 +1186,31 @@ const styles = themed(() =>
     tight: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 18, marginTop: 12, padding: 12, borderRadius: 18, backgroundColor: glassA(0.6) },
     tightText: { flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.ink },
     sectionTitle: { fontFamily: fonts.medium, fontSize: 17, color: colors.ink },
+    sectionRight: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
+    why: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, paddingLeft: 52, paddingRight: 22, marginTop: -2, marginBottom: 10 },
+    hero: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 22, paddingTop: 20 },
+    ringLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
+    ringAmount: { fontFamily: fonts.medium, fontSize: 21, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] },
+    legend: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    legendDot: { width: 10, height: 10, borderRadius: 3 },
+    legendLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 13, color: colors.ink },
+    legendAmount: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink, fontVariant: ['tabular-nums'] },
+    legendPct: { width: 32, textAlign: 'right', fontFamily: fonts.regular, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
+    fits: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginLeft: 22, marginTop: 10, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.sage },
+    fitsText: { fontFamily: fonts.medium, fontSize: 12.5, color: colors.onAccent },
+    pot: { flex: 1, borderRadius: 24, padding: 14, gap: 5 },
+    potChip: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: whiteA(0.7), marginBottom: 2 },
+    potChipText: { fontFamily: fonts.medium, fontSize: 11, color: colors.onAccent },
+    potName: { fontFamily: fonts.medium, fontSize: 15, color: colors.onAccent },
+    potAmount: { fontFamily: fonts.medium, fontSize: 21, letterSpacing: -0.5, color: colors.onAccent, fontVariant: ['tabular-nums'] },
+    potPer: { fontFamily: fonts.regular, fontSize: 12, letterSpacing: 0, color: colors.onAccentMuted },
+    potTrack: { height: 6, borderRadius: 3, backgroundColor: blackA(0.08), overflow: 'hidden', marginVertical: 3 },
+    potFill: { height: 6, borderRadius: 3, backgroundColor: colors.solid },
+    potLine: { fontFamily: fonts.regular, fontSize: 11.5, lineHeight: 16, color: colors.onAccentMuted },
+    split: { flexDirection: 'row', gap: 3, height: 10, marginLeft: 52, marginRight: 22, marginBottom: 4 },
+    group: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 22, marginTop: 12, marginBottom: 8 },
+    groupLabel: { flex: 1, fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
+    groupSum: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] },
     nDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
     cardWrap: { paddingHorizontal: 18 },
     card: { paddingVertical: 4, paddingHorizontal: 16 },
