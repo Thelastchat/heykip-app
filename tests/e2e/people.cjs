@@ -89,6 +89,70 @@ async function cutOff(page) {
   });
 }
 
+const { PNG } = require('pngjs');
+/** What a person can't see even though it's on the page, judged from the real pixels of a screenshot:
+ *  - faint: text whose colour is too close to the colour actually behind it (under 3:1, the floor for large text) —
+ *    e.g. white text on a light card in dark mode;
+ *  - hidden: the last lines of a screen still under something pinned to the bottom (the chat box, a button, the tab
+ *    bar) after scrolling all the way down. */
+async function unseeable(page) {
+  await page.mouse.move(195, 420);
+  for (let k = 0; k < 25; k++) await page.mouse.wheel(0, 800);
+  await page.waitForTimeout(900);
+  const items = await page.evaluate(() => {
+    const out = [];
+    for (const e of document.querySelectorAll('div,span')) {
+      if (![...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim().length > 1)) continue;
+      const s = getComputedStyle(e);
+      const b = e.getBoundingClientRect();
+      if (b.width < 4 || b.height < 4 || b.bottom < 0 || b.top > innerHeight - 1 || s.visibility === 'hidden') continue;
+      let op = 1;
+      for (let n = e; n; n = n.parentElement) op *= Number(getComputedStyle(n).opacity);
+      if (op < 0.3) continue; // faded on purpose
+      const top = document.elementFromPoint(b.left + Math.min(20, b.width / 2), b.top + b.height / 2);
+      let pinned = false;
+      if (top && !e.contains(top) && !top.contains(e))
+        for (let n = top; n; n = n.parentElement) {
+          const ps = getComputedStyle(n).position;
+          const r = n.getBoundingClientRect();
+          if ((ps === 'fixed' || ps === 'absolute') && r.bottom >= innerHeight - 2 && r.width > innerWidth * 0.6) {
+            pinned = true;
+            break;
+          }
+        }
+      out.push({ text: e.textContent.trim().slice(0, 32), color: (s.color.match(/[\d.]+/g) || []).map(Number), box: [b.left, b.top, b.width, b.height], pinned, dpr: devicePixelRatio });
+    }
+    return out;
+  });
+  const png = PNG.sync.read(await page.screenshot());
+  const lum = ([r, g, b]) => [r, g, b].map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const faint = [];
+  const hidden = [];
+  for (const it of items) {
+    if (it.pinned) {
+      hidden.push(it.text);
+      continue;
+    }
+    const d = it.dpr;
+    const counts = new Map();
+    const [x0, y0, w, h] = it.box.map((v) => Math.round(v * d));
+    for (let y = Math.max(0, y0); y < Math.min(png.height, y0 + h); y += 2)
+      for (let x = Math.max(0, x0); x < Math.min(png.width, x0 + w); x += 2) {
+        const k = (y * png.width + x) * 4;
+        const key = (png.data[k] >> 3) + ',' + (png.data[k + 1] >> 3) + ',' + (png.data[k + 2] >> 3);
+        counts.set(key, (counts.get(key) || 0) + 1);
+      }
+    if (!counts.size) continue;
+    const bg = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0].split(',').map((v) => Number(v) * 8 + 4);
+    const a = it.color[3] ?? 1; // a see-through text colour blends with what's behind it
+    const fg = it.color.slice(0, 3).map((v, i) => v * a + bg[i] * (1 - a));
+    const [L1, L2] = [lum(fg), lum(bg)].sort((p, q) => q - p);
+    const ratio = (L1 + 0.05) / (L2 + 0.05);
+    if (ratio < 3) faint.push(`${it.text} (${ratio.toFixed(1)}:1)`);
+  }
+  return { faint: [...new Set(faint)].slice(0, 5), hidden: [...new Set(hidden)].slice(0, 5) };
+}
+
 module.exports = async function peopleTests(browser) {
   const N = Number(process.env.PEOPLE) || 100;
   // START=40 runs people 41… (the same people as a full run: the ones before are made, not run).
@@ -112,6 +176,9 @@ module.exports = async function peopleTests(browser) {
       await check(page, 'Home: nothing wider than the phone', !c0.wide.length, () => c0.wide);
       if (c0.cut.some((t) => /฿|\d/.test(t))) warnings.push({ who: p.who, where: 'Home', cut: c0.cut.filter((t) => /฿|\d/.test(t)) });
       await page.screenshot({ path: path.join(shots, `${String(i + 1).padStart(3, '0')}-home.png`), fullPage: true }).catch(() => {});
+      const uh = await unseeable(page);
+      await check(page, 'Home: every word readable against what’s behind it', !uh.faint.length, () => uh.faint);
+      await check(page, 'Home: nothing hidden under the tab bar at the bottom', !uh.hidden.length, () => uh.hidden);
 
       // Left this month = the plan's spending money − what was spent this cycle (English only: Thai formats the same
       // number, so the check is the same; it reads the number either way).
@@ -130,6 +197,9 @@ module.exports = async function peopleTests(browser) {
         const c = await cutOff(page);
         if (c.wide.length) await check(page, `${r}: nothing wider than the phone`, false, () => c.wide);
         if (c.cut.some((t) => /฿|\d/.test(t))) warnings.push({ who: p.who, where: r, cut: c.cut.filter((t) => /฿|\d/.test(t)) });
+        const u = await unseeable(page);
+        await check(page, `${r}: every word readable against what's behind it`, !u.faint.length, () => u.faint);
+        await check(page, `${r}: nothing hidden under the chat box or buttons at the bottom`, !u.hidden.length, () => u.hidden);
         if (r === '/month') {
           await page.screenshot({ path: path.join(shots, `${String(i + 1).padStart(3, '0')}-month.png`), fullPage: true }).catch(() => {});
           const text = await screenText(page);
