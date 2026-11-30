@@ -314,7 +314,7 @@ export function lowerBudget(m: MonthBudget, key: CatKey, to: number, dest: Freed
 // often nothing else changes. Beyond the guess: fun money pays (shopping, fun), then the goal slows down.
 // Living costs and the safety net are left alone.
 
-export type BillImpact = { month: MonthBudget; fromGuess: number; fromFun: number; fromGoal: number; short: number };
+export type BillImpact = { month: MonthBudget; fromGuess: number; fromFun: number; fromGoal: number; fromLiving: number; living: { key: CatKey; amount: number }[]; short: number };
 
 const FUN_KEYS: CatKey[] = ['shopping', 'fun', 'spend_freely', 'learning', 'giving'];
 /** Money that can pay for a new bill: fun money, and the person's own categories that are wants. */
@@ -328,35 +328,53 @@ export function uniqueBillName(m: MonthBudget, name: string, except = -1): strin
   for (let n = 2; ; n++) if (!taken.has(`${base} ${n}`.toLowerCase())) return `${base} ${n}`;
 }
 
-export function addBill(m: MonthBudget, name: string, amount: number, extra: Omit<BillItem, 'name' | 'amount'> = {}): BillImpact {
+/** Living money a bill can take from as a last resort: food, transport, household (never health or the safety net). */
+const LIVING_KEYS: CatKey[] = ['food', 'transport', 'other'];
+
+/** Take `want` from these budgets in proportion (฿10 steps), never below ฿0; rounding leftovers go where there's room. */
+function cutInProportion(list: { key: CatKey; amount: number }[], want: number): Map<CatKey, number> {
+  const pool = list.reduce((a, s) => a + s.amount, 0);
+  const cut = new Map<CatKey, number>();
+  let got = 0;
+  for (const s of list) {
+    const c = Math.max(0, Math.min(s.amount, round10((want * s.amount) / pool), want - got));
+    cut.set(s.key, c);
+    got += c;
+  }
+  for (const s of list) {
+    if (got >= want) break;
+    const more = Math.min(s.amount - (cut.get(s.key) ?? 0), want - got);
+    cut.set(s.key, (cut.get(s.key) ?? 0) + more);
+    got += more;
+  }
+  return cut;
+}
+
+/**
+ * `living`: when the guess, fun money and the goal still aren't enough, the rest comes out of food, transport and
+ * household in proportion (approved 30 Nov for editing a bill: a real bill is a fact, so the plan bends rather than
+ * refusing it). Off by default, so a new bill still only takes from the guess, fun and the goal.
+ */
+export function addBill(m: MonthBudget, name: string, amount: number, extra: Omit<BillItem, 'name' | 'amount'> = {}, opts: { living?: boolean } = {}): BillImpact {
   name = uniqueBillName(m, name);
   let left = Math.max(0, Math.round(amount));
   const fromGuess = Math.min(left, m.bills.guess);
   left -= fromGuess;
   // Fun money, in proportion, down to zero (a bill is a must; fun bends).
   const fun = m.spend.filter((s) => isFunKey(s.key) && s.amount > 0);
-  const pool = fun.reduce((a, s) => a + s.amount, 0);
-  const fromFun = Math.min(left, pool);
-  // In proportion (฿10 steps), then whatever rounding left over goes to whichever still has room — never more than a
-  // category has, so nothing goes below ฿0.
-  const cut = new Map<CatKey, number>();
-  let got = 0;
-  for (const s of fun) {
-    const c = Math.min(s.amount, round10((fromFun * s.amount) / pool), fromFun - got);
-    cut.set(s.key, c);
-    got += c;
-  }
-  for (const s of fun) {
-    if (got >= fromFun) break;
-    const more = Math.min(s.amount - (cut.get(s.key) ?? 0), fromFun - got);
-    cut.set(s.key, (cut.get(s.key) ?? 0) + more);
-    got += more;
-  }
+  const fromFun = Math.min(left, fun.reduce((a, s) => a + s.amount, 0));
+  const cut = fromFun > 0 ? cutInProportion(fun, fromFun) : new Map<CatKey, number>();
   left -= fromFun;
   const goalHave = m.goal.amount + m.goalExtra;
   const fromGoal = Math.min(left, goalHave);
   left -= fromGoal;
   const extraCut = Math.min(fromGoal, m.goalExtra);
+  // Last: living money, only when asked for.
+  const liv = opts.living ? m.spend.filter((s) => LIVING_KEYS.includes(s.key) && s.amount > 0) : [];
+  const fromLiving = Math.min(left, liv.reduce((a, s) => a + s.amount, 0));
+  const livCut = fromLiving > 0 ? cutInProportion(liv, fromLiving) : new Map<CatKey, number>();
+  left -= fromLiving;
+  for (const [k, v] of livCut) cut.set(k, (cut.get(k) ?? 0) + v);
   return {
     month: {
       ...m,
@@ -368,6 +386,8 @@ export function addBill(m: MonthBudget, name: string, amount: number, extra: Omi
     fromGuess,
     fromFun,
     fromGoal,
+    fromLiving,
+    living: liv.map((s) => ({ key: s.key, amount: livCut.get(s.key) ?? 0 })).filter((x) => x.amount > 0),
     short: left,
   };
 }

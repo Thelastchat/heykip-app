@@ -685,6 +685,9 @@ for (let n = 0; n < 2000; n++) {
 // ---------- editing a bill ----------
 {
   let n = 0;
+  let nLiving = 0;
+  const FUNNY = ['shopping', 'fun', 'spend_freely', 'learning', 'giving'];
+  const isWant = (k: string) => FUNNY.includes(k) || (k.startsWith('c_') && (CATEGORY as Record<string, { need?: boolean }>)[k]?.need === false);
   for (let i = 0; i < 3000; i++) {
     const inp = person();
     if (!inp) continue;
@@ -698,7 +701,7 @@ for (let n = 0; n < 2000; n++) {
     const to = rand() < 0.2 ? was : int(0, was * 3 + 500);
     const r = editBill(m, which, { perMonth: to, name: rand() < 0.5 ? 'Renamed' : undefined });
     if (!r) {
-      check('Edit bill: refused only when the extra really doesn’t fit', to > was && addBill(m, 'x', to - was).short > 0, () => ({ was, to }));
+      check('Edit bill: refused only when even living money can’t cover the extra', to > was && addBill(m, 'x', to - was, {}, { living: true }).short > 0, () => ({ was, to }));
       continue;
     }
     n++;
@@ -711,8 +714,8 @@ for (let n = 0; n < 2000; n++) {
       to < was
         ? r.freed === was - to && r.month.goalExtra === m.goalExtra + (was - to)
         : to > was
-          ? r.fromGuess + r.fromFun + r.fromGoal === to - was
-          : r.freed === 0 && r.fromGuess + r.fromFun + r.fromGoal === 0,
+          ? r.fromGuess + r.fromFun + r.fromGoal + r.fromLiving === to - was
+          : r.freed === 0 && r.fromGuess + r.fromFun + r.fromGoal + r.fromLiving === 0,
       () => ({ was, to, r: { ...r, month: undefined } }),
     );
     if (to === was)
@@ -721,6 +724,15 @@ for (let n = 0; n < 2000; n++) {
         JSON.stringify(r.month.spend) === JSON.stringify(m.spend) && r.month.goalExtra === m.goalExtra && r.month.bills.guess === m.bills.guess,
         () => 0,
       );
+    if (r.fromLiving > 0) {
+      nLiving++;
+      const before = (k: string) => m.spend.find((x) => x.key === k)?.amount ?? 0;
+      const after = (k: string) => r.month.spend.find((x) => x.key === k)?.amount ?? 0;
+      check('Edit bill: living money only after fun money and the goal are used up', r.month.spend.filter((x) => isWant(x.key)).every((x) => x.amount === 0) && r.month.goal.amount + r.month.goalExtra === 0, () => ({ was, to }));
+      check('Edit bill: living money comes only from food, transport, household', r.month.spend.every((x) => ['food', 'transport', 'other'].includes(x.key) || isWant(x.key) || x.amount === before(x.key)), () => ({ was, to }));
+      check('Edit bill: the living line adds up', r.living.reduce((a, x) => a + x.amount, 0) === r.fromLiving && r.living.every((x) => before(x.key) - after(x.key) === x.amount), () => r.living);
+      check('Edit bill: safety net untouched', JSON.stringify(r.month.safety) === JSON.stringify(m.safety), () => 0);
+    }
     check(
       'Edit bill: no helper bill left behind',
       !(r.month.bills.items ?? []).some((b) => b.name.startsWith('\u0000')) && (r.month.bills.items ?? []).length === (m.bills.items ?? []).length,
@@ -728,6 +740,7 @@ for (let n = 0; n < 2000; n++) {
     );
   }
   check('Edit bill: the random runs did real edits', n > 1000, () => n);
+  check('Edit bill: the random runs reached living money', nLiving > 20, () => nLiving);
 }
 
 // ---------- Kip notices first ----------

@@ -157,6 +157,8 @@ const th: Record<string, string> = {
   '✓ {amt} fits inside my bill guess — that’s what the guess is for.': '✓ {amt} อยู่ในงบบิลที่ Kip กะไว้ — กันไว้เพื่อแบบนี้แหละ',
   '• {amt} less fun money a month.': '• เงินเที่ยวเล่นลดลงเดือนละ {amt}',
   '• {amt} less for {goal} a month — it’ll take a little longer.': '• เก็บเข้า {goal} น้อยลงเดือนละ {amt} — จะช้าลงอีกนิด',
+  '• {amt} less for living a month: {parts}.': '• เงินใช้จ่ายจำเป็นลดลงเดือนละ {amt}: {parts}',
+  '{amt} from living money': '{amt} จากเงินใช้จ่ายจำเป็น',
   '• {amt} more than your month can carry. Something else has to go.': '• เกินที่เดือนนี้รับไหวไป {amt} ต้องตัดอย่างอื่นออกนะ',
   'Nothing else changes.': 'อย่างอื่นไม่เปลี่ยน',
   '{amt} a year. Worth it? Only you can say — I just make sure you see it.': 'ปีละ {amt} คุ้มมั้ย? ตัดสินใจเองได้เลย — Kip แค่อยากให้เห็นภาพ',

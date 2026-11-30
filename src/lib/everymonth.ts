@@ -5,7 +5,7 @@
 // fun money, then the goal. Food, transport and the safety net are never touched.
 // A yearly item sets aside what still has to be ready, spread over the months left until it's due (catch-up), then
 // total ÷ 12 once it's paid and starts again.
-import { addBill, uniqueBillName, type BillItem, type BillType, type MonthBudget, type Remind } from '@/lib/budget';
+import { addBill, uniqueBillName, type BillItem, type BillType, type CatKey, type MonthBudget, type Remind } from '@/lib/budget';
 import { monthShort, t } from '@/lib/i18n';
 import { isoDay } from '@/lib/setup/plan';
 
@@ -91,12 +91,13 @@ export function rollYearly(m: MonthBudget, name: string, now = new Date()): Mont
 
 // ---------- editing a bill (approved mockup) ----------
 
-export type BillEdit = { month: MonthBudget; fromGuess: number; fromFun: number; fromGoal: number; freed: number };
+export type BillEdit = { month: MonthBudget; fromGuess: number; fromFun: number; fromGoal: number; fromLiving: number; living: { key: CatKey; amount: number }[]; freed: number };
 
 /**
  * Change a bill (or rent) in place. A rename or a new type moves no money. More money a month comes from the same
- * places as a new bill (Kip's guess, then fun money, then the goal); less goes back to the goal, like removing a bill.
- * Null when the extra doesn't fit the month — never an overspent plan.
+ * places as a new bill (Kip's guess, then fun money, then the goal), and then from living money (food, transport,
+ * household — approved 30 Nov); less goes back to the goal, like removing a bill. Null only when even that isn't
+ * enough — never an overspent plan.
  */
 /** A bill that's a different amount every month: electricity and water unless the person says otherwise. */
 export const variesOf = (b: Pick<BillItem, 'name' | 'type' | 'varies'> & { yearly?: unknown }) => !b.yearly && (b.varies ?? typeOf(b) === 'utilities');
@@ -112,13 +113,13 @@ export function editBill(
   const now = Math.max(0, Math.round(next.perMonth));
   const d = now - was;
   let month = m;
-  let took = { fromGuess: 0, fromFun: 0, fromGoal: 0 };
+  let took: Pick<BillEdit, 'fromGuess' | 'fromFun' | 'fromGoal' | 'fromLiving' | 'living'> = { fromGuess: 0, fromFun: 0, fromGoal: 0, fromLiving: 0, living: [] };
   if (d > 0) {
     // Take the extra the way a new bill would, then fold it into this bill.
-    const r = addBill(m, '\u0000edit', d);
+    const r = addBill(m, '\u0000edit', d, {}, { living: true });
     if (r.short > 0) return null;
     month = { ...r.month, bills: { ...r.month.bills, items: (r.month.bills.items ?? []).filter((b) => b.name !== '\u0000edit') } };
-    took = { fromGuess: r.fromGuess, fromFun: r.fromFun, fromGoal: r.fromGoal };
+    took = { fromGuess: r.fromGuess, fromFun: r.fromFun, fromGoal: r.fromGoal, fromLiving: r.fromLiving, living: r.living };
   } else if (d < 0) month = { ...m, goalExtra: m.goalExtra - d };
   if (which === 'rent') {
     month = { ...month, bills: { ...month.bills, rent: now } };

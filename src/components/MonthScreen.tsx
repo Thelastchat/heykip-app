@@ -428,13 +428,14 @@ export function MonthScreen({
               setNotice(
                 r.freed > 0
                   ? t('{name} updated — {amt} a month back to {goal}.', { name, amt: baht(r.freed), goal: month.goal.title })
-                  : r.fromFun + r.fromGoal + r.fromGuess > 0
+                  : r.fromFun + r.fromGoal + r.fromGuess + r.fromLiving > 0
                     ? t('{name} updated: {parts}.', {
                         name,
                         parts: [
                           r.fromGuess ? t('{amt} from my bill guess', { amt: baht(r.fromGuess) }) : '',
                           r.fromFun ? t('{amt} from fun money', { amt: baht(r.fromFun) }) : '',
                           r.fromGoal ? t('{amt} from {goal}', { amt: baht(r.fromGoal), goal: month.goal.title }) : '',
+                          r.fromLiving ? t('{amt} from living money', { amt: baht(r.fromLiving) }) : '',
                         ]
                           .filter(Boolean)
                           .join(', '),
@@ -790,9 +791,9 @@ function AddBill({
       : null;
   const preview = editing
     ? edit
-      ? { fromGuess: edit.fromGuess, fromFun: edit.fromFun, fromGoal: edit.fromGoal, short: 0 }
+      ? { fromGuess: edit.fromGuess, fromFun: edit.fromFun, fromGoal: edit.fromGoal, fromLiving: edit.fromLiving, living: edit.living, short: 0 }
       : perMonth
-        ? { fromGuess: 0, fromFun: 0, fromGoal: 0, short: addBill(month, 'x', Math.max(0, perMonth - (isRent ? month.bills.rent : (old?.amount ?? 0)))).short }
+        ? { fromGuess: 0, fromFun: 0, fromGoal: 0, fromLiving: 0, living: [], short: addBill(month, 'x', Math.max(0, perMonth - (isRent ? month.bills.rent : (old?.amount ?? 0))), {}, { living: true }).short }
         : null
     : perMonth
       ? addBill(month, name || t('New bill'), perMonth)
@@ -921,8 +922,13 @@ function AddBill({
           {preview.fromGuess > 0 && <Text style={styles.impact}>{t('✓ {amt} fits inside my bill guess — that’s what the guess is for.', { amt: baht(preview.fromGuess) })}</Text>}
           {preview.fromFun > 0 && <Text style={styles.impact}>{t('• {amt} less fun money a month.', { amt: baht(preview.fromFun) })}</Text>}
           {preview.fromGoal > 0 && <Text style={styles.impact}>{t('• {amt} less for {goal} a month — it’ll take a little longer.', { amt: baht(preview.fromGoal), goal: goalName })}</Text>}
+          {preview.fromLiving > 0 && (
+            <Text style={styles.impact}>
+              {t('• {amt} less for living a month: {parts}.', { amt: baht(preview.fromLiving), parts: preview.living.map((x) => `${CATEGORY[x.key].name} ${baht(x.amount)}`).join(', ') })}
+            </Text>
+          )}
           {preview.short > 0 && <Text style={[styles.impact, { color: colors.orange }]}>{t('• {amt} more than your month can carry. Something else has to go.', { amt: baht(preview.short) })}</Text>}
-          {preview.fromFun === 0 && preview.fromGoal === 0 && preview.short === 0 && <Text style={styles.impact}>{t('Nothing else changes.')}</Text>}
+          {preview.fromFun === 0 && preview.fromGoal === 0 && preview.fromLiving === 0 && preview.short === 0 && <Text style={styles.impact}>{t('Nothing else changes.')}</Text>}
           {!yearly && (
             <Text style={[styles.impact, { color: colors.muted, paddingBottom: 6 }]}>
               {t('{amt} a year. Worth it? Only you can say — I just make sure you see it.', { amt: baht((amount ?? 0) * 12) })}
