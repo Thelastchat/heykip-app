@@ -195,7 +195,7 @@ export function MonthScreen({
         <View ref={tourSpot('planFlow')} collapsable={false}>
           <RiseIn delay={40} style={styles.hero}>
             <PlanRing
-              size={124}
+              size={204}
               parts={[
                 { v: saving, color: colors.limeDeep },
                 { v: bills, color: colors.ink },
@@ -205,25 +205,27 @@ export function MonthScreen({
               <Text style={styles.ringAmount} numberOfLines={1} adjustsFontSizeToFit>
                 {baht(month.income)}
               </Text>
+              <Text style={styles.ringSub}>{t('{from} – {to}', { from: shortDate(from), to: shortDate(to) })}</Text>
             </PlanRing>
-            <View style={{ flex: 1, gap: 10 }}>
+            <View style={styles.legendRow}>
               {[
                 { label: t('Saved first'), v: saving, color: colors.limeDeep },
                 { label: t('Bills to pay'), v: bills, color: colors.ink },
                 { label: t('Spending money'), v: spending, color: colors.peach },
-              ].map((x) => (
-                <View key={x.label} style={styles.legend}>
-                  <View style={[styles.legendDot, { backgroundColor: x.color }]} />
-                  <Text style={styles.legendLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-                    {x.label}
-                  </Text>
+              ].map((x, i) => (
+                <View key={x.label} style={[styles.legendCol, i > 0 && styles.legendDivider]}>
+                  <View style={styles.legend}>
+                    <View style={[styles.legendDot, { backgroundColor: x.color }]} />
+                    <Text style={styles.legendLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                      {x.label}
+                    </Text>
+                  </View>
                   <Text style={styles.legendAmount}>{baht(x.v)}</Text>
-                  <Text style={styles.legendPct}>{planned > 0 ? `${Math.round((x.v / planned) * 100)}%` : ''}</Text>
+                  <Text style={styles.legendPct}>{planned > 0 ? `${Math.round((x.v / planned) * 100)}%` : ' '}</Text>
                 </View>
               ))}
             </View>
           </RiseIn>
-          <Text style={[styles.note, { marginTop: 14 }]}>{t('{from} – {to} · this pay cycle', { from: shortDate(from), to: shortDate(to) })}</Text>
           {/* Pay that can't carry the plan, said plainly and kindly (never red): more than the pay, or only the basics. */}
           {overPay > 0 ? (
             <View style={styles.tight}>
@@ -245,7 +247,7 @@ export function MonthScreen({
 
         {/* 1 · Saved first: the goal and the safety net as two clear pots (approved 30 Nov). */}
         <View ref={tourSpot('planSaving')} collapsable={false}>
-          <Section n={1} title={t('Saved first')} right={baht(saving)} why={t('The moment your pay lands, these come out first — before you can spend them.')} />
+          <Section n={1} title={t('Saved first')} right={baht(saving)} why={t('The moment your pay lands, these come out first — before you can spend them')} />
           <RiseIn delay={140} style={[styles.cardWrap, { flexDirection: 'row', gap: 10 }]}>
             {!month.goal.isSafetyNet && (
               <Pot
@@ -273,15 +275,15 @@ export function MonthScreen({
               target={month.safety.target}
               lines={[
                 progress && month.safety.target > 0 ? t('{saved} of {target} saved', { saved: baht(progress.safetySaved), target: baht(month.safety.target) }) : '',
-                t('3 months of basic costs, for getting sick or losing a job.'),
-                month.goal.isSafetyNet ? '' : t('Once it’s full, this money goes to your goal.'),
+                t('3 months of basic costs, for getting sick or losing a job'),
+                month.goal.isSafetyNet ? '' : t('Once it’s full, this money goes to your goal'),
               ]}
             />
           </RiseIn>
         </View>
 
         {/* 2 · Bills */}
-        <Section n={2} spot="planBills" title={t('Bills to pay')} right={baht(bills)} why={t('Set aside whole, never mixed with spending money.')} />
+        <Section n={2} spot="planBills" title={t('Bills to pay')} right={baht(bills)} why={t('Set aside whole, never mixed with spending money')} />
         <RiseIn delay={180} style={styles.cardWrap}>
           <Glass radius={26} innerStyle={styles.card}>
             {/* every bill (rent too) opens its edit sheet: rename, type, amount, how often, delete */}
@@ -340,12 +342,12 @@ export function MonthScreen({
         {needs.length > 0 && wants.length > 0 && (
           <View style={styles.split}>
             <View style={{ flex: needSum, backgroundColor: colors.peach, borderRadius: 99 }} />
-            <View style={{ flex: wantSum, backgroundColor: colors.pink, borderRadius: 99 }} />
+            <View style={{ flex: wantSum, backgroundColor: PEACH_SOFT, borderRadius: 99 }} />
           </View>
         )}
         {[
           { label: t('Must-haves'), list: needs, sum: needSum, tint: colors.peach },
-          { label: t('Nice to have'), list: wants, sum: wantSum, tint: colors.pink },
+          { label: t('Nice to have'), list: wants, sum: wantSum, tint: PEACH_SOFT },
         ]
           .filter((g) => g.list.length > 0)
           .map((g, gi) => (
@@ -680,14 +682,16 @@ function Section({ n, title, right, spot, below, why }: { n: number; title: stri
 
 /** The safety net's card: the light lilac in both looks, so its dark text always reads (like the lime goal card). */
 const POT_LILAC = '#E7E1F0';
+/** Nice-to-haves: the spending peach, lighter (one colour family for spending, not a new hue). */
+const PEACH_SOFT = '#FDEBD5';
 
 /** The pay as a ring in parts (approved 30 Nov), with what's in the middle. */
 function PlanRing({ size, parts, children }: { size: number; parts: { v: number; color: string }[]; children: ReactNode }) {
-  const stroke = 16;
+  const stroke = size > 160 ? 22 : 16;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const total = parts.reduce((a, p) => a + Math.max(0, p.v), 0) || 1;
-  const gap = parts.filter((p) => p.v > 0).length > 1 ? 4 : 0;
+  const gap = parts.filter((p) => p.v > 0).length > 1 ? 6 : 0;
   let at = 0;
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
@@ -1187,26 +1191,30 @@ const styles = themed(() =>
     tightText: { flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.ink },
     sectionTitle: { fontFamily: fonts.medium, fontSize: 17, color: colors.ink },
     sectionRight: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
-    why: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, paddingLeft: 52, paddingRight: 22, marginTop: -2, marginBottom: 10 },
-    hero: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 22, paddingTop: 20 },
-    ringLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
-    ringAmount: { fontFamily: fonts.medium, fontSize: 21, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] },
-    legend: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    why: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, paddingLeft: 52, paddingRight: 22, marginBottom: 12 },
+    hero: { alignItems: 'center', gap: 24, paddingHorizontal: 18, paddingTop: 24 },
+    ringLabel: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
+    ringAmount: { fontFamily: fonts.medium, fontSize: 32, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 2 },
+    ringSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, marginTop: 4 },
+    legendRow: { flexDirection: 'row', alignSelf: 'stretch' },
+    legendCol: { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: 4 },
+    legendDivider: { borderLeftWidth: 1, borderLeftColor: inkA(0.08) },
+    legend: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     legendDot: { width: 10, height: 10, borderRadius: 3 },
-    legendLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 13, color: colors.ink },
-    legendAmount: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink, fontVariant: ['tabular-nums'] },
-    legendPct: { width: 32, textAlign: 'right', fontFamily: fonts.regular, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
-    fits: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginLeft: 22, marginTop: 10, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.sage },
-    fitsText: { fontFamily: fonts.medium, fontSize: 12.5, color: colors.onAccent },
-    pot: { flex: 1, borderRadius: 24, padding: 14, gap: 5 },
-    potChip: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: whiteA(0.7), marginBottom: 2 },
+    legendLabel: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
+    legendAmount: { fontFamily: fonts.medium, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] },
+    legendPct: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
+    fits: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 6, marginTop: 16, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.sage },
+    fitsText: { fontFamily: fonts.medium, fontSize: 13, color: colors.onAccent },
+    pot: { flex: 1, borderRadius: 24, padding: 16, gap: 4 },
+    potChip: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: whiteA(0.7), marginBottom: 4 },
     potChipText: { fontFamily: fonts.medium, fontSize: 11, color: colors.onAccent },
     potName: { fontFamily: fonts.medium, fontSize: 15, color: colors.onAccent },
-    potAmount: { fontFamily: fonts.medium, fontSize: 21, letterSpacing: -0.5, color: colors.onAccent, fontVariant: ['tabular-nums'] },
+    potAmount: { fontFamily: fonts.medium, fontSize: 22, letterSpacing: -0.5, color: colors.onAccent, fontVariant: ['tabular-nums'] },
     potPer: { fontFamily: fonts.regular, fontSize: 12, letterSpacing: 0, color: colors.onAccentMuted },
-    potTrack: { height: 6, borderRadius: 3, backgroundColor: blackA(0.08), overflow: 'hidden', marginVertical: 3 },
+    potTrack: { height: 6, borderRadius: 3, backgroundColor: blackA(0.08), overflow: 'hidden', marginVertical: 4 },
     potFill: { height: 6, borderRadius: 3, backgroundColor: colors.solid },
-    potLine: { fontFamily: fonts.regular, fontSize: 11.5, lineHeight: 16, color: colors.onAccentMuted },
+    potLine: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: colors.onAccentMuted },
     split: { flexDirection: 'row', gap: 3, height: 10, marginLeft: 52, marginRight: 22, marginBottom: 4 },
     group: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 22, marginTop: 12, marginBottom: 8 },
     groupLabel: { flex: 1, fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
