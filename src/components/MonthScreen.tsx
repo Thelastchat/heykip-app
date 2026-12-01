@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, Line, LinearGradient as SvgGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient as SvgGradient, Rect, Stop } from 'react-native-svg';
 
 import { FormScroll } from '@/components/FormScroll';
 import { KeyboardSafe } from '@/components/KeyboardSafe';
@@ -202,7 +202,7 @@ export function MonthScreen({
           <RiseIn delay={40} style={styles.hero}>
             <Pressable onPress={() => router.push('/profile?open=pay' as never)} accessibilityRole="button" accessibilityLabel={t('Your pay {amount}. Change it', { amount: baht(month.income) })}>
             <PlanRing
-              size={244}
+              size={292}
               parts={[
                 { v: saving, color: colors.limeDeep },
                 { v: bills, color: colors.ink },
@@ -769,39 +769,23 @@ const POT_LILAC = '#E7E1F0';
 /** Nice-to-haves: the spending peach, lighter (one colour family for spending, not a new hue). */
 const PEACH_SOFT = '#FDEBD5';
 
-/** The pay as a ring in parts (approved 30 Nov), with what's in the middle: rounded segments around a dial of
- * fine ticks, like an instrument, and a frosted centre. */
+/** The pay as a ring in parts (approved 30 Nov; bigger and without the ruler ticks, 1 Dec): rounded segments with a gap
+ * between them, and a frosted centre. */
 function PlanRing({ size, parts, children }: { size: number; parts: { v: number; color: string }[]; children: ReactNode }) {
-  const stroke = size > 220 ? 26 : size > 160 ? 22 : 16;
+  const stroke = size > 260 ? 30 : size > 220 ? 26 : size > 160 ? 22 : 16;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const total = parts.reduce((a, p) => a + Math.max(0, p.v), 0) || 1;
   const shown = parts.filter((p) => p.v > 0).length;
   // Round caps reach stroke/2 past each end: shorten each segment by a cap and leave a gap between.
   const gap = shown > 1 ? 10 : 0;
-  const ticksR = r - stroke / 2 - 10;
-  const centre = (ticksR - 6) * 2;
+  // The frosted centre fills the inside of the ring, a little gap from it.
+  const centre = (r - stroke / 2 - 10) * 2;
   let at = 0;
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={inkA(0.05)} strokeWidth={stroke} fill="none" />
-        {Array.from({ length: 60 }, (_, i) => {
-          const a = (i / 60) * 2 * Math.PI;
-          const long = i % 5 === 0;
-          const r1 = ticksR - (long ? 6 : 3);
-          return (
-            <Line
-              key={`t${i}`}
-              x1={size / 2 + Math.cos(a) * r1}
-              y1={size / 2 + Math.sin(a) * r1}
-              x2={size / 2 + Math.cos(a) * ticksR}
-              y2={size / 2 + Math.sin(a) * ticksR}
-              stroke={inkA(long ? 0.22 : 0.1)}
-              strokeWidth={1}
-            />
-          );
-        })}
         {parts.map((p, i) => {
           const len = (Math.max(0, p.v) / total) * c;
           const draw = shown > 1 ? Math.max(0.1, len - gap - stroke) : len;
@@ -1303,7 +1287,7 @@ const styles = themed(() =>
     ringLabel: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
     ringEdit: { marginTop: 8, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: inkA(0.06) },
     ringEditText: { fontFamily: fonts.medium, fontSize: 12, color: colors.ink },
-    ringAmount: { fontFamily: fonts.medium, fontSize: 38, letterSpacing: -1.4, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 2 },
+    ringAmount: { fontFamily: fonts.medium, fontSize: 44, letterSpacing: -1.6, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 2 },
     ringSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, marginTop: 4 },
     legendRow: { flexDirection: 'row', alignSelf: 'stretch', gap: 8 },
     tile: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 12, gap: 4 },
