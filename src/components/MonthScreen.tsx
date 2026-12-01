@@ -1269,7 +1269,7 @@ const styles = themed(() =>
     big: { fontFamily: fonts.medium, fontSize: 46, letterSpacing: -2, lineHeight: 52, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 4 },
     flowBar: { flexDirection: 'row', gap: 3, height: 54, marginHorizontal: 18, marginTop: 18, borderRadius: 18, overflow: 'hidden' },
     note: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted, paddingHorizontal: 22, marginTop: 10 },
-    tight: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 18, marginTop: 12, padding: 12, borderRadius: 18, backgroundColor: glassA(0.6) },
+    tight: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 18, marginTop: 12, padding: 12, borderRadius: 18, backgroundColor: glassA(0.42), borderWidth: 1, borderColor: whiteA(0.6) },
     tightText: { flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.ink },
     sectionTitle: { fontFamily: fonts.medium, fontSize: 17, color: colors.ink },
     sectionRight: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
