@@ -209,6 +209,8 @@ module.exports = async function homeTests(browser) {
     await page.waitForTimeout(600);
     const log = db.profiles[0].budget.paidLog ?? [];
     await check(page, 'Changing bill: saved as paid with what it really came to', (db.profiles[0].budget.paid?.keys ?? []).includes('item:ค่าไฟ') && log.some((e) => e.key === 'item:ค่าไฟ' && e.actual === 480), () => log);
+    // Home shows only the next bill to pay (1 Dec): the paid one is in See all bills.
+    await tap(page, visible(page.getByRole('button', { name: 'See all bills' })), { wait: 1000 });
     const after = await screenText(page);
     await check(page, 'Changing bill: the paid card shows ฿480', /฿480/.test(after), () => after.slice(-600));
     await page.close();
@@ -450,7 +452,9 @@ module.exports = async function homeTests(browser) {
     await check(page, 'Kip explained the catch-up in the sheet', /months away\. I’ll set aside/.test(sheet), () => sheet.slice(-500));
     await check(page, 'Every baht still has a job', Math.abs(jobs(m) - m.income) <= 10, () => ({ jobs: jobs(m), income: m.income }));
     await go(page, '/');
-    const home = await sane(page, 'Home with the insurance');
+    await sane(page, 'Home with the insurance');
+    await tap(page, visible(page.getByRole('button', { name: 'See all bills' })), { wait: 1000 });
+    const home = await screenText(page);
     await check(page, 'Home shows it as “Every year · due …” with how much is ready', /Car insurance \| Every year · due [A-Z][a-z]{2}/.test(home) && home.includes('of ฿12,000 ready'), () =>
       home.slice(-700),
     );
@@ -1245,7 +1249,7 @@ module.exports = async function homeTests(browser) {
     await check(
       page,
       'Eight stops in order: today, the month, the week, +, Kip, then each tab',
-      seen.filter((x) => x !== '?' && x !== 'Bills this cycle').join('|') ===
+      seen.filter((x) => x !== '?' && x !== 'Monthly bills').join('|') ===
         'What you can spend today|Your whole pay month|Your week|Log what you spent|Ask Kip anything|Your saving plan|Your goals|You',
       () => seen,
     );

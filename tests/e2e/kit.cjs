@@ -83,18 +83,25 @@ async function screenText(page) {
   return page
     .evaluate(() => {
       const out = [];
+      // Numbers inside Thai text sit in their own Geist span (data-num): glue them to the words around them.
+      let glue = false;
       const walk = (el) => {
         for (const c of el.childNodes) {
           if (c.nodeType === 3) {
             const p = c.parentElement;
             const r = p.getBoundingClientRect();
             const st = getComputedStyle(p);
-            if (r.width && r.height && r.right > 0 && r.left < innerWidth && st.visibility !== 'hidden' && st.opacity !== '0' && c.textContent.trim()) out.push(c.textContent.trim());
+            const num = !!p.closest('[data-num]');
+            if (r.width && r.height && r.right > 0 && r.left < innerWidth && st.visibility !== 'hidden' && st.opacity !== '0' && c.textContent.trim()) {
+              if ((num || glue) && out.length) out[out.length - 1] += c.textContent;
+              else out.push(c.textContent);
+            }
+            glue = num;
           } else if (c.nodeType === 1) walk(c);
         }
       };
       walk(document.body);
-      return out.join(' | ');
+      return out.map((x) => x.trim()).join(' | ');
     })
     .then((t) => t.replace(/฿ \| /g, '฿'));
 }

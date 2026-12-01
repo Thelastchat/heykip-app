@@ -11,7 +11,8 @@ import { grownStyle } from '@/lib/textScale';
 import { useTextStep } from '@/lib/textSize';
 import { colors, fonts } from '@/theme';
 
-const THAI = /[\u0E00-\u0E7F]/;
+// Thai letters, vowels, marks and digits — not ฿ (U+0E3F), which English uses too: "฿5,000" stays in Geist.
+const THAI = /[\u0E00-\u0E3E\u0E40-\u0E7F]/;
 
 const TO_THAI: Record<string, string> = {
   [fonts.regular]: fonts.thai,
@@ -79,7 +80,7 @@ function geistNumbers(children: ReactNode, geist: string): ReactNode {
     if (typeof c !== 'string' || !/\d/.test(c)) return c;
     return c.split(NUM).map((part, i) =>
       i % 2 === 1 ? (
-        <RNText key={`${k ?? 0}-${i}`} style={{ fontFamily: geist }}>
+        <RNText key={`${k ?? 0}-${i}`} style={{ fontFamily: geist }} {...({ dataSet: { num: '1' } } as object)}>
           {part}
         </RNText>
       ) : (
