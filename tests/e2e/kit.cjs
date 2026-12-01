@@ -118,4 +118,14 @@ async function sane(page, where) {
   return text;
 }
 
-module.exports = { BASE, OUT, results, check, scenario, open, tap, type, go, screenText, money, sane, visible };
+/** Open the bell on Home (ก้อย 1 Dec): Kip's cards and his line for today wait there now, not on Home itself. */
+async function bell(page) {
+  const b = page.getByRole('button', { name: /^(From Kip|จาก Kip)/ }).first();
+  await b.waitFor({ timeout: 8000 }).catch(() => {});
+  if (await b.count()) {
+    await b.click();
+    await page.waitForTimeout(1200);
+  }
+}
+
+module.exports = { BASE, OUT, results, check, scenario, open, tap, type, go, screenText, money, sane, visible, bell };

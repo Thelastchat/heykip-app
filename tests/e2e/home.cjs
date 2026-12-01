@@ -1,7 +1,7 @@
 // Everyday use after setup: log spending, go over, get paid, pay bills, fix History, put money in a goal, edit a goal,
 // add a second goal (Plus), change pay, change a budget, switch language. After each step: the database changed the
 // right way, every baht still has a job, and Home, Goals, History and the category sheet agree with each other.
-const { check, scenario, open, tap, type, go, screenText, money, sane, visible } = require('./kit.cjs');
+const { check, scenario, open, tap, type, go, screenText, money, sane, visible, bell } = require('./kit.cjs');
 const { person } = require('./seed.cjs');
 const X = require(process.env.EXPECT || '/tmp/heykip-expect.cjs');
 
@@ -120,6 +120,7 @@ module.exports = async function homeTests(browser) {
     pr.budget = { ...pr.budget, income: 3000 };
     const f = X.planFit(pr.budget);
     const page = await open(browser, { db });
+    await bell(page);
     let home = await sane(page, 'Home, plan over pay');
     for (let i = 0; i < 15 && !home.includes(fmt(f.overPay)); i++) {
       await page.waitForTimeout(200);
@@ -140,6 +141,7 @@ module.exports = async function homeTests(browser) {
     const { db } = person({ plan: 'trial', payday: today });
     const m = db.profiles[0].budget;
     const page = await open(browser, { db, paydayCard: true });
+    await bell(page);
     const home = await sane(page, 'Home on payday');
     await check(page, `Payday card asks to move ${fmt(X.savingTotal(m))}`, home.includes(`Payday · move ${fmt(X.savingTotal(m))} to savings`), () => home.slice(0, 600));
     await tap(page, visible(page.getByRole('button', { name: 'I moved it', exact: true })), { wait: 2500 });
@@ -770,6 +772,7 @@ module.exports = async function homeTests(browser) {
     const { db } = person({ payday: dayAgo(15), spends });
     const before = JSON.parse(JSON.stringify(db.profiles[0].budget));
     const page = await open(browser, { db });
+    await bell(page);
     const txt = await screenText(page);
     await check(page, 'Kip’s line becomes a card: Food won’t last to payday', /Food & drinks won’t last to payday/.test(txt) && /Kip noticed/.test(txt), () => txt.slice(0, 600));
     await check(page, 'The card says when it runs out and shows the change', /runs out on/.test(txt) && /Then Food & drinks lasts to payday/.test(txt), () => txt.slice(0, 600));
@@ -806,6 +809,7 @@ module.exports = async function homeTests(browser) {
   await safely(async () => {
     const { db } = person({ payday: dayAgo(15), spends: Array.from({ length: 10 }, (_, i) => ['food', 60, i + 1, 'Coffee']) });
     const page = await open(browser, { db });
+    await bell(page);
     await check(page, 'No card when nothing needs a decision', !/Kip noticed/.test(await screenText(page)) && (await page.getByRole('button', { name: /^Kip says:/ }).count()) > 0, () => '');
     await page.close();
   });
@@ -818,6 +822,7 @@ module.exports = async function homeTests(browser) {
     const { db } = person({ payday: dayAgo(6), spends });
     const saved = db.goals[0].saved_amount;
     const page = await open(browser, { db });
+    await bell(page);
     const txt = await screenText(page);
     await check(page, 'Kip asks about last month’s leftover money', /left over last month/.test(txt) && /If it’s still in your account/.test(txt), () => txt.slice(0, 600));
     const amount = Number((txt.match(/฿([\d,]+) left over last month/) ?? [])[1]?.replace(/,/g, '') ?? 0);
@@ -841,6 +846,7 @@ module.exports = async function homeTests(browser) {
     const spends = Array.from({ length: 14 }, (_, i) => ['food', Math.round((food * 0.85) / 14), i + 1, 'ข้าว']);
     const { db } = person({ payday: dayAgo(15), spends });
     const page = await open(browser, { db, lang: 'th' });
+    await bell(page);
     const txt = await screenText(page);
     await check(page, 'The card reads in Thai', /ไม่พอใช้ถึงวันเงินเดือนออก/.test(txt) && /Kip เห็นว่า/.test(txt), () => txt.slice(0, 500));
     await page.close();
@@ -888,6 +894,7 @@ module.exports = async function homeTests(browser) {
     m.bills.items = [{ name: 'AIS Fibre', amount: 599, type: 'internet', day: today, remind: 'before' }];
     m.bills.guess -= 599;
     const page = await open(browser, { db });
+    await bell(page);
     const txt = await screenText(page);
     await check(page, 'Kip’s card: AIS Fibre is due today, ฿599 set aside', /AIS Fibre is due today/.test(txt) && /฿599 \| is set aside for it\. Paid already\?/.test(txt), () => txt.slice(0, 900));
     await tap(page, visible(page.getByRole('button', { name: 'Paid' })), { wait: 1500 });
@@ -959,6 +966,7 @@ module.exports = async function homeTests(browser) {
     const { db } = person({ spends });
     const before = JSON.stringify(db.profiles[0].budget.bills);
     const page = await open(browser, { db });
+    await bell(page);
     const txt = await screenText(page);
     await check(page, 'Kip’s card: Spotify looks like a subscription, with the 3 payments', /Spotify looks like a subscription/.test(txt) && (txt.match(/฿129/g) ?? []).length >= 4, () =>
       txt.slice(0, 900),
@@ -1033,6 +1041,7 @@ module.exports = async function homeTests(browser) {
     const before = JSON.parse(JSON.stringify(db.profiles[0].budget.spend));
     db.kipDo = [{ ok: true, reply: 'Most of the food money went on weekday lunches. Shopping hardly moved.', picks: [] }];
     const page = await open(browser, { db });
+    await bell(page);
     const card = await screenText(page);
     await check(page, 'The recap card leads Home on payday', /Payday recap/.test(card) && /in a minute/.test(card) && /Kip suggests/.test(card), () => card.slice(0, 900));
     await tap(page, visible(page.getByRole('button', { name: 'Read the recap' })), { wait: 2500 });
@@ -1063,6 +1072,7 @@ module.exports = async function homeTests(browser) {
   await safely(async () => {
     const { db } = recapSeed('free');
     const page = await open(browser, { db });
+    await bell(page);
     const card = await screenText(page);
     await check(page, 'Free: the numbers and what went most over, Kip’s part is Plus', /in a minute/.test(card) && /Most over: /.test(card) && /What Kip noticed \+ changes/.test(card), () =>
       card.slice(0, 900),
