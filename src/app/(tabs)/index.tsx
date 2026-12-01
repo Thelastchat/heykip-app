@@ -116,6 +116,8 @@ export default function Home() {
   const { P, spendBudget, leftMonth, dailyToday, leftToday, pace, overToday, overMonth, leftAtStart, daysAfter, dailyAfter, extraIn, billDiff, cover: coverIn, coverToday, swept } = monthNumbers(month, spent, now);
   const [todayOpen, setTodayOpen] = useState(false);
   const [allBills, setAllBills] = useState(false);
+  const [showFab, setShowFab] = useState(false);
+  const logBottom = useRef(400);
   // The plan is bigger than the pay (approved 30 Nov): Home leads with the gap, not a daily amount that isn't real money.
   const fit = month ? planFit(month) : null;
   const overPlan = !!fit && fit.overPay > 0;
@@ -638,7 +640,16 @@ export default function Home() {
   return (
     <View style={{ flex: 1 }}>
       <GlowBackground mood={fast ? 'fast' : 'calm'} />
-      <ScrollView {...tourScroll.props} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 200 }} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        {...tourScroll.props}
+        onScroll={(e) => {
+          tourScroll.props.onScroll(e);
+          // The round + comes back once "Log spending" has scrolled out of sight (approved 1 Dec).
+          const past = e.nativeEvent.contentOffset.y > logBottom.current;
+          if (past !== showFab) setShowFab(past);
+        }}
+        contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 200 }}
+        showsVerticalScrollIndicator={false}>
         {/* top */}
         <RiseIn style={styles.top}>
           <View style={styles.streak}>
@@ -769,6 +780,7 @@ export default function Home() {
         </RiseIn>
 
         {/* Log spending, right under the number it changes (approved 1 Dec): one way to log, not a floating + too. */}
+        <View onLayout={(e) => (logBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height)} collapsable={false}>
         <RiseIn delay={150} style={{ paddingHorizontal: 20, marginTop: 16 }}>
           <Squish
             ref={tourSpot('plus')}
@@ -784,6 +796,7 @@ export default function Home() {
             <Text style={styles.logText}>{t('Log spending')}</Text>
           </Squish>
         </RiseIn>
+        </View>
 
         {/* the pay month, small: spent so far against the plan's line. Tap for the whole chart. */}
         {spendBudget > 0 && (
@@ -1128,6 +1141,20 @@ export default function Home() {
         </View>
       )}
 
+
+      {showFab && (
+        <Squish
+          haptic={false}
+          accessibilityRole="button"
+          accessibilityLabel={t('Log spending')}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            router.push('/add');
+          }}
+          style={[styles.fab, { bottom: 104 + Math.max(insets.bottom, 12) - 12 }]}>
+          <Plus size={26} color={colors.paper} weight="bold" />
+        </Squish>
+      )}
 
       {/* First-use tour (approved mockup): once, after Home has loaded */}
       <Tour name="home" stops={homeTour} ready={Boolean(month) && !sheet} scrollBy={tourScroll.scrollBy} />
