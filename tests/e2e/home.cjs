@@ -1118,7 +1118,7 @@ module.exports = async function homeTests(browser) {
     await check(
       page,
       'A monthly saver’s card: name, “Why I save”, this month and saved so far',
-      /Your saving \| Rainy day \| Why I save/.test(home) && /฿3,000 this month/.test(home) && /฿9,300 saved so far/.test(home),
+      /Savings goals \| Rainy day \| Why I save/.test(home) && /฿3,000 this month/.test(home) && /฿9,300 saved so far/.test(home),
       () => home.slice(home.indexOf('Your goal'), home.indexOf('Your goal') + 400),
     );
     await page.close();
