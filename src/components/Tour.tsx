@@ -16,8 +16,9 @@ export type TourStop = { spot: TourSpot; title: string; body: string; round?: bo
 /** Home (9 stops). The other screens' tours are next to their screens. */
 export const homeTour = (): TourStop[] => [
   { spot: 'today', title: t('What you can spend today'), body: t('Set so you stay on track for your goal. It changes as you log money in and out.') },
-  { spot: 'month', title: t('Your whole pay month'), body: t('The line is what you’ve spent so far. Stay inside the safe zone and you reach payday with your saving untouched.') },
+  { spot: 'bell', title: t('Kip’s notes'), body: t('When Kip spots something — a bill due today, money left over — it waits here. The number says how many.'), round: true },
   { spot: 'week', title: t('Your week'), body: t('Tap a day to see what you spent. Full calendar shows the whole month.') },
+  { spot: 'month', title: t('Your whole pay month'), body: t('The line is what you’ve spent so far. Stay inside the safe zone and you reach payday with your saving untouched.') },
   { spot: 'bills', title: t('Monthly bills'), body: t('Tap a bill to open it, slide to mark it paid, or Edit to change it. Kip reminds you the day before it’s due.') },
   { spot: 'plus', title: t('Log what you spent'), body: t('Tap + and type it — or just tell Kip. Slips work too.'), round: true },
   { spot: 'kip', title: t('Ask Kip anything'), body: t('“Can I buy this?” “When’s Netflix due?” Kip answers from your own numbers.'), round: true },

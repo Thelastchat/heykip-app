@@ -684,6 +684,7 @@ export default function Home() {
             </Pressable>
           )}
           <Squish
+            ref={tourSpot('bell')}
             style={styles.bell}
             onPress={() => setBellOpen(true)}
             accessibilityRole="button"

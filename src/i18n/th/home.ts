@@ -583,6 +583,8 @@ const th: Record<string, string> = {
   'Your pay {amount}. Change it': 'เงินเดือน {amount} แตะเพื่อแก้',
   '{n} you can cancel · {year} a year': '{n} รายการที่ยกเลิกได้ · ปีละ {year}',
   // The bell (ก้อย 1 Dec)
+  'Kip’s notes': 'ข้อความจาก Kip',
+  'When Kip spots something — a bill due today, money left over — it waits here. The number says how many.': 'เวลา Kip เห็นอะไร เช่น บิลที่ครบวันนี้ หรือเงินที่เหลือ จะรออยู่ตรงนี้ ตัวเลขบอกว่ามีกี่เรื่อง',
   'From Kip': 'จาก Kip',
   'From Kip, {n} new': 'จาก Kip มีใหม่ {n} เรื่อง',
   '{n} things waiting for you': 'มี {n} เรื่องรอคุณอยู่',

@@ -420,6 +420,7 @@ module.exports = async function homeTests(browser) {
     const arr = goals.match(/Arrives \| ([A-Z][a-z]{2} \d{4})/)?.[1];
     await go(page, '/');
     await sane(page, 'Home after the bill');
+    await bell(page);
     await tap(page, visible(page.getByRole('button', { name: /^Kip says:/ })), { wait: 1200 });
     const kip = await sane(page, 'Kip’s note');
     await check(page, `Kip’s note on Home uses the same date as Goals (${arr})`, !!arr && kip.includes(arr), () => ({ arr, kip: kip.slice(-500) }));
@@ -1142,6 +1143,7 @@ module.exports = async function homeTests(browser) {
       await page.waitForTimeout(900);
     };
     const ask = () => page.getByRole('button', { name: /^Ask Kip anything/ });
+    await bell(page);
     await tap(page, visible(page.getByRole('button', { name: /^Kip says:/ })), { wait: 1200 });
     await check(page, 'Kip’s note opens', (await ask().count()) > 0, () => '');
     await dragDown(visible(page.getByText('Kip', { exact: true })), 40);
@@ -1239,9 +1241,9 @@ module.exports = async function homeTests(browser) {
   await safely(async () => {
     const { db } = person();
     const page = await open(browser, { db, tour: true });
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(3000);
     const seen = [];
-    for (let k = 0; k < 9; k++) {
+    for (let k = 0; k < 10; k++) {
       const txt = await screenText(page);
       const shown = await page.evaluate(
         () =>
@@ -1258,9 +1260,9 @@ module.exports = async function homeTests(browser) {
     }
     await check(
       page,
-      'Eight stops in order: today, the month, the week, +, Kip, then each tab',
+      'Nine stops in order: today, the bell, the week, the month, +, Kip, then each tab',
       seen.filter((x) => x !== '?' && x !== 'Monthly bills').join('|') ===
-        'What you can spend today|Your whole pay month|Your week|Log what you spent|Ask Kip anything|Your saving plan|Your goals|You',
+        'What you can spend today|Kip’s notes|Your week|Your whole pay month|Log what you spent|Ask Kip anything|Your saving plan|Your goals|You',
       () => seen,
     );
     const left = await page.evaluate((uid) => localStorage.getItem('heykip.tour.home.v2.' + uid), db.profiles[0].id);

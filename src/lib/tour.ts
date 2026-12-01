@@ -6,6 +6,7 @@ import { useRef } from 'react';
 
 export type TourSpot =
   | 'today'
+  | 'bell'
   | 'month'
   | 'week'
   | 'bills'
