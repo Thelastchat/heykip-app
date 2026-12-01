@@ -1270,7 +1270,8 @@ module.exports = async function homeTests(browser) {
     await safely(async () => {
       const { db } = person();
       const page = await open(browser, { db, tour: true, path });
-      await page.waitForTimeout(1500);
+      // The first stop may scroll into place first (the plan's ring is tall): give it time to appear.
+      await page.waitForTimeout(3000);
       const seen = [];
       for (let k = 0; k < 6; k++) {
         const shown = await page.evaluate(
