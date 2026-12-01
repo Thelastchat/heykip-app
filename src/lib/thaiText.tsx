@@ -69,6 +69,27 @@ function thaiRoom(flat: TextStyle | undefined): TextStyle | null {
   return { ...(tight ? { lineHeight: Math.ceil(size * 1.5) } : null), ...(squeezed ? { letterSpacing: 0 } : null) };
 }
 
+/**
+ * Numbers stay in Geist inside Thai text (asked 1 Dec): "เก็บแล้ว ฿5,000 จาก ฿60,000" sets the words in Plex Thai and
+ * every run of digits (with its commas, decimal point, % and sign) in the Geist weight the text was designed in.
+ */
+const NUM = /([+−-]?\d[\d,]*(?:\.\d+)?%?)/;
+function geistNumbers(children: ReactNode, geist: string): ReactNode {
+  const one = (c: ReactNode, k?: number): ReactNode => {
+    if (typeof c !== 'string' || !/\d/.test(c)) return c;
+    return c.split(NUM).map((part, i) =>
+      i % 2 === 1 ? (
+        <RNText key={`${k ?? 0}-${i}`} style={{ fontFamily: geist }}>
+          {part}
+        </RNText>
+      ) : (
+        part
+      ),
+    );
+  };
+  return Array.isArray(children) ? children.map((c, k) => one(c, k)) : one(children);
+}
+
 // React 19: `ref` arrives as an ordinary prop and is passed straight through.
 export function Text(props: ComponentProps<typeof RNText>) {
   const parent = useContext(Inherited);
@@ -94,7 +115,9 @@ export function Text(props: ComponentProps<typeof RNText>) {
   const style = grow ? [base, grow] : base;
   return (
     <Inherited.Provider value={{ family, size }}>
-      <RNText {...props} allowFontScaling={false} style={style} />
+      <RNText {...props} allowFontScaling={false} style={style}>
+        {thai && !hand && (family ?? fonts.regular) in TO_THAI ? geistNumbers(props.children, family ?? fonts.regular) : props.children}
+      </RNText>
     </Inherited.Provider>
   );
 }

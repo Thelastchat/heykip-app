@@ -576,6 +576,12 @@ const th: Record<string, string> = {
   'When bills go up, Kip trims “Nice to have” first': 'บิลเพิ่มเมื่อไหร่ Kip ลดก้อน “ใช้ตามใจ” ก่อนเสมอ',
   '{type} · changes each month · due on the {day}': '{type} · ยอดเปลี่ยนทุกเดือน · ครบวันที่ {day}',
   '{type} · monthly · due on the {day}': '{type} · รายเดือน · ครบวันที่ {day}',
+  // Subscriptions inside Bills, pay in the ring (1 Dec)
+  'Bills you can cancel, like Netflix or a gym': 'บิลที่ยกเลิกได้ เช่น Netflix หรือฟิตเนส',
+  'Change pay': 'แก้เงินเดือน',
+  'Find subscriptions you forgot': 'ให้ Kip หาค่าสมาชิกที่ยังไม่ได้ใส่',
+  'Your pay {amount}. Change it': 'เงินเดือน {amount} แตะเพื่อแก้',
+  '{n} you can cancel · {year} a year': '{n} รายการที่ยกเลิกได้ · ปีละ {year}',
 };
 
 export default th;

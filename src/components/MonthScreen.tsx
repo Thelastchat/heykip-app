@@ -4,7 +4,7 @@ import { OwnCategory } from '@/components/categories/OwnCategory';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { CaretRight, ChatCircleDots, Check, Lock, Plus, Wallet } from 'phosphor-react-native';
+import { CaretRight, Check, Lock, Plus } from 'phosphor-react-native';
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInLeft } from 'react-native-reanimated';
@@ -55,6 +55,7 @@ import { askReminders } from '@/lib/reminders';
 import { SubsFinder } from '@/components/SubsFinder';
 import { KipStill } from '@/components/KipStill';
 import { Tour, type TourStop } from '@/components/Tour';
+import { isSubscription, subsOf, subsTotal } from '@/lib/subscriptions';
 import { tourSpot, useTourScroll, type TourSpot } from '@/lib/tour';
 import { useTextStep } from '@/lib/textSize';
 
@@ -159,6 +160,8 @@ export function MonthScreen({
   const bills = billsTotal(month);
   const overPay = Math.max(0, saving + bills + spending - month.income);
   const planned = saving + bills + spending;
+  const subs = subsOf(month);
+  const subsSum = subsTotal(subs);
   // Must-haves and nice-to-haves (the same split bills use: nice-to-haves bend first).
   const isNeedKey = (k: CatKey) => ['food', 'transport', 'health_beauty', 'other'].includes(k) || (isCustom(k) && !!CATEGORY[k]?.need);
   const needs = month.spend.filter((x) => isNeedKey(x.key));
@@ -197,8 +200,9 @@ export function MonthScreen({
         {/* Where the pay goes (approved 30 Nov): a ring in three parts, each with its amount and share. */}
         <View ref={tourSpot('planFlow')} collapsable={false}>
           <RiseIn delay={40} style={styles.hero}>
+            <Pressable onPress={() => router.push('/profile?open=pay' as never)} accessibilityRole="button" accessibilityLabel={t('Your pay {amount}. Change it', { amount: baht(month.income) })}>
             <PlanRing
-              size={204}
+              size={244}
               parts={[
                 { v: saving, color: colors.limeDeep },
                 { v: bills, color: colors.ink },
@@ -209,7 +213,11 @@ export function MonthScreen({
                 {baht(month.income)}
               </Text>
               <Text style={styles.ringSub}>{t('{from} – {to}', { from: shortDate(from), to: shortDate(to) })}</Text>
+              <View style={styles.ringEdit}>
+                <Text style={styles.ringEditText}>{t('Change pay')}</Text>
+              </View>
             </PlanRing>
+            </Pressable>
             <View style={styles.legendRow}>
               {[
                 { label: t('Saved first'), v: saving, color: colors.limeDeep, to: 'saving' as const },
@@ -228,23 +236,6 @@ export function MonthScreen({
                     <CaretRight size={12} color={colors.faint} weight="bold" />
                   </View>
                 </Glass>
-                </Pressable>
-              ))}
-            </View>
-            {/* The three things people come here to do, one tap each. */}
-            <View style={styles.actions}>
-              {[
-                { label: t('Update pay'), icon: <Wallet size={20} color={colors.ink} />, onPress: () => router.push('/profile?open=pay' as never) },
-                { label: t('Add a bill'), icon: <Plus size={20} color={colors.ink} weight="bold" />, onPress: () => setSheet({ stage: 'addBill' }) },
-                { label: t('Ask Kip'), icon: <ChatCircleDots size={20} color={colors.ink} />, onPress: () => router.push('/talk' as never) },
-              ].map((a) => (
-                <Pressable key={a.label} onPress={a.onPress} accessibilityRole="button" accessibilityLabel={a.label} style={({ pressed }) => [styles.actionCol, pressed && { transform: [{ scale: 0.96 }] }]}>
-                  <Glass radius={999} innerStyle={styles.action}>
-                    {a.icon}
-                  </Glass>
-                  <Text style={styles.actionText} numberOfLines={2}>
-                    {a.label}
-                  </Text>
                 </Pressable>
               ))}
             </View>
@@ -326,7 +317,7 @@ export function MonthScreen({
             <Pressable onPress={() => setSheet({ stage: 'editBill', which: 'rent' })} accessibilityRole="button" accessibilityLabel={t('Edit {name}', { name: t('Rent') })}>
               <Row glyph={{ name: 'Rent', tint: colors.lavender }} title={t('Rent')} sub={month.rentDue?.day ? t('Every month · due on the {day}', { day: month.rentDue.day }) : t('Every month')} amount={baht(month.bills.rent)} right={<CaretRight size={14} color={colors.faint} />} />
             </Pressable>
-            {(month.bills.items ?? []).map((b, i) => (
+            {(month.bills.items ?? []).map((b, i) => !isSubscription(b) && (
               <Pressable key={`${b.name}-${i}`} onPress={() => setSheet({ stage: 'editBill', which: i })} accessibilityRole="button" accessibilityLabel={t('Edit {name}', { name: b.name })}>
                 <Row
                   glyph={{ name: b.name, type: typeOf(b), tint: billTint(b.name, typeOf(b)) }}
@@ -364,9 +355,43 @@ export function MonthScreen({
               </View>
               <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.muted }}>{t('Add a bill · Netflix, phone, gym…')}</Text>
             </Pressable>
-            <Pressable onPress={() => setSheet({ stage: 'subs' })} style={styles.addRow} accessibilityRole="button" accessibilityLabel={t('Show Kip your subscriptions')}>
+          </Glass>
+        </RiseIn>
+
+        {/* Subscriptions (asked 1 Dec): the bills you can cancel, as their own group inside Bills — what each costs, when
+            it renews, the total a month and a year, and Kip finding the ones that never send a slip. */}
+        <RiseIn delay={200} style={[styles.cardWrap, { marginTop: 12 }]}>
+          <Glass radius={26} innerStyle={styles.card}>
+            <Pressable onPress={() => router.push('/subscriptions' as never)} style={styles.subsHead} accessibilityRole="button" accessibilityLabel={t('Subscriptions')}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowName}>{t('Subscriptions')}</Text>
+                <Text style={styles.sub}>
+                  {subs.length
+                    ? t('{n} you can cancel · {year} a year', { n: subs.length, year: baht(subsSum.perYear) })
+                    : t('Bills you can cancel, like Netflix or a gym')}
+                </Text>
+              </View>
+              <Text style={styles.amount}>{subs.length ? t('{amount}/mo', { amount: baht(subsSum.perMonth) }) : ''}</Text>
+              <CaretRight size={14} color={colors.faint} />
+            </Pressable>
+            {subs.map((x) => {
+              const b = (month.bills.items ?? [])[x.index];
+              return (
+                <Pressable key={`sub-${x.index}`} onPress={() => setSheet({ stage: 'editBill', which: x.index })} accessibilityRole="button" accessibilityLabel={t('Edit {name}', { name: x.name })}>
+                  <Row
+                    glyph={{ name: x.name, type: typeOf(b), tint: billTint(x.name, typeOf(b)) }}
+                    title={x.name}
+                    sub={x.next ? t('Renews {date}', { date: shortDate(x.next) }) : x.yearly ? t('Every year') : t('Every month')}
+                    amount={x.yearly ? t('{amount}/mo', { amount: baht(x.perMonth) }) : baht(x.charge)}
+                    divider
+                    right={<CaretRight size={14} color={colors.faint} />}
+                  />
+                </Pressable>
+              );
+            })}
+            <Pressable onPress={() => setSheet({ stage: 'subs' })} style={styles.addRow} accessibilityRole="button" accessibilityLabel={t('Find subscriptions you forgot')}>
               <KipStill size={20} />
-              <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 14, color: colors.muted }}>{t('Show Kip your subscriptions')}</Text>
+              <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 14, color: colors.muted }}>{t('Find subscriptions you forgot')}</Text>
               <CaretRight size={14} color={colors.faint} />
             </Pressable>
           </Glass>
@@ -747,7 +772,7 @@ const PEACH_SOFT = '#FDEBD5';
 /** The pay as a ring in parts (approved 30 Nov), with what's in the middle: rounded segments around a dial of
  * fine ticks, like an instrument, and a frosted centre. */
 function PlanRing({ size, parts, children }: { size: number; parts: { v: number; color: string }[]; children: ReactNode }) {
-  const stroke = size > 160 ? 22 : 16;
+  const stroke = size > 220 ? 26 : size > 160 ? 22 : 16;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const total = parts.reduce((a, p) => a + Math.max(0, p.v), 0) || 1;
@@ -1276,7 +1301,9 @@ const styles = themed(() =>
     why: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, paddingLeft: 52, paddingRight: 22, marginBottom: 12 },
     hero: { alignItems: 'center', gap: 24, paddingHorizontal: 18, paddingTop: 24 },
     ringLabel: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
-    ringAmount: { fontFamily: fonts.medium, fontSize: 32, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 2 },
+    ringEdit: { marginTop: 8, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: inkA(0.06) },
+    ringEditText: { fontFamily: fonts.medium, fontSize: 12, color: colors.ink },
+    ringAmount: { fontFamily: fonts.medium, fontSize: 38, letterSpacing: -1.4, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 2 },
     ringSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, marginTop: 4 },
     legendRow: { flexDirection: 'row', alignSelf: 'stretch', gap: 8 },
     tile: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 12, gap: 4 },
@@ -1302,6 +1329,7 @@ const styles = themed(() =>
     potTrack: { height: 6, borderRadius: 3, backgroundColor: blackA(0.08), overflow: 'hidden', marginVertical: 4 },
     potFill: { height: 6, borderRadius: 3, backgroundColor: colors.solid },
     potLine: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: colors.onAccentMuted },
+    subsHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 },
     planLine: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, textAlign: 'center', marginTop: 16, fontVariant: ['tabular-nums'] },
     tightBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: inkA(0.06) },
     tightBtnText: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink },
