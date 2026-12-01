@@ -431,7 +431,8 @@ module.exports = async function homeTests(browser) {
     const m0 = db.profiles[0].budget;
     const N0 = X.monthNumbers(m0, { total: 0, today: 0, bills: 0, byCat: {}, byDay: {} }, new Date());
     await check(page, `Home shows today’s budget even before spending (“of ${fmt(N0.dailyToday)}”)`, home0.includes(`of ${fmt(N0.dailyToday)}`), () => home0.slice(0, 200));
-    await check(page, 'Home’s section is called “Monthly bills”', home0.includes('Monthly bills'), () => home0.slice(-400));
+    await check(page, 'Home’s section is called “Bills this cycle”, with the next bill and “See all bills” (1 Dec)', home0.includes('Bills this cycle') && home0.includes('See all bills'), () => home0.slice(-400));
+    await tap(page, visible(page.getByRole('button', { name: 'See all bills' })), { wait: 1200 });
     await tap(page, visible(page.getByRole('button', { name: 'Add to every month' })), { wait: 2000 });
     await sane(page, 'Add to every month');
     await tap(page, visible(page.getByRole('radio', { name: 'Insurance' })), { wait: 200 });
@@ -1244,7 +1245,7 @@ module.exports = async function homeTests(browser) {
     await check(
       page,
       'Eight stops in order: today, the month, the week, +, Kip, then each tab',
-      seen.filter((x) => x !== '?' && x !== 'Monthly bills').join('|') ===
+      seen.filter((x) => x !== '?' && x !== 'Bills this cycle').join('|') ===
         'What you can spend today|Your whole pay month|Your week|Log what you spent|Ask Kip anything|Your saving plan|Your goals|You',
       () => seen,
     );
