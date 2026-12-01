@@ -77,5 +77,7 @@ export function useTourScroll() {
     },
   };
   const scrollBy = (dy: number) => node.current?.scrollTo?.({ y: Math.max(0, off.current + dy), animated: true });
-  return { props, scrollBy };
+  /** To a place on the page (the plan's tiles jump to their section). */
+  const scrollTo = (y: number) => node.current?.scrollTo?.({ y: Math.max(0, y), animated: true });
+  return { props, scrollBy, scrollTo };
 }

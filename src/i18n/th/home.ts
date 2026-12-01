@@ -555,6 +555,27 @@ const th: Record<string, string> = {
   'Spending money you didn’t use, and bill money set aside but not needed, moves to your safety net on payday.': 'เงินใช้จ่ายที่เหลือ กับเงินที่เผื่อบิลไว้แต่ไม่ได้จ่าย ย้ายเข้าเงินสำรองให้ตอนเงินเดือนออก',
   '{name} about {amount} is due tomorrow': '{name} ประมาณ {amount} ครบกำหนดพรุ่งนี้',
   '{name} about {amount} is due today': '{name} ประมาณ {amount} ครบกำหนดวันนี้',
+  // Home order (approved 1 Dec)
+  'Log spending': 'จดรายจ่าย',
+  '{amount} over plan': 'เกินแผน {amount}',
+  '{amount} under plan': 'ต่ำกว่าแผน {amount}',
+  'On plan': 'ตามแผนพอดี',
+  'Bills this cycle': 'บิลรอบนี้',
+  'See all bills': 'ดูบิลทั้งหมด',
+  // Pay plan order (approved 1 Dec)
+  'Bills alone are {amt} more than your pay. Is your pay right? If it is, see which bills you can lower or cancel.': 'แค่บิลก็เกินเงินเดือนแล้ว {amt} เงินเดือนตั้งไว้ถูกไหม? ถ้าถูก ลองดูว่าบิลไหนลดหรือยกเลิกได้',
+  'Category': 'หมวด',
+  'Check bills': 'เช็กบิล',
+  'Every month · due on the {day}': 'ทุกเดือน · ครบวันที่ {day}',
+  'Left': 'เหลือ',
+  'Lower a budget': 'ลดงบบางหมวด',
+  'Plan {planned} · pay {pay}': 'แผนรวม {planned} · เงินเดือน {pay}',
+  'Planned per day': 'เฉลี่ยตามแผนต่อวัน',
+  'Set': 'ตั้งไว้',
+  'This cycle': 'งบรอบนี้',
+  'When bills go up, Kip trims “Nice to have” first': 'บิลเพิ่มเมื่อไหร่ Kip ลดก้อน “ใช้ตามใจ” ก่อนเสมอ',
+  '{type} · changes each month · due on the {day}': '{type} · ยอดเปลี่ยนทุกเดือน · ครบวันที่ {day}',
+  '{type} · monthly · due on the {day}': '{type} · รายเดือน · ครบวันที่ {day}',
 };
 
 export default th;

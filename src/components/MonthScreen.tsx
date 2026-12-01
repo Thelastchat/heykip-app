@@ -4,7 +4,7 @@ import { OwnCategory } from '@/components/categories/OwnCategory';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { CaretRight, ChatCircleDots, Check, Lock, Plus, Receipt } from 'phosphor-react-native';
+import { CaretRight, ChatCircleDots, Check, Lock, Plus, Wallet } from 'phosphor-react-native';
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInLeft } from 'react-native-reanimated';
@@ -140,6 +140,9 @@ export function MonthScreen({
   }, [month, openEdit]);
 
   const tourScroll = useTourScroll();
+  // Where each section starts, so the three tiles under the ring can jump there (approved 1 Dec).
+  const sectionY = useRef<Record<'saving' | 'bills' | 'spend', number>>({ saving: 0, bills: 0, spend: 0 });
+  const jump = (k: 'saving' | 'bills' | 'spend') => tourScroll.scrollTo(sectionY.current[k] - 12);
 
   if (loading || !month) {
     return (
@@ -209,25 +212,30 @@ export function MonthScreen({
             </PlanRing>
             <View style={styles.legendRow}>
               {[
-                { label: t('Saved first'), v: saving, color: colors.limeDeep },
-                { label: t('Bills to pay'), v: bills, color: colors.ink },
-                { label: t('Spending money'), v: spending, color: colors.peach },
+                { label: t('Saved first'), v: saving, color: colors.limeDeep, to: 'saving' as const },
+                { label: t('Bills to pay'), v: bills, color: colors.ink, to: 'bills' as const },
+                { label: t('Spending money'), v: spending, color: colors.peach, to: 'spend' as const },
               ].map((x) => (
-                <Glass key={x.label} radius={20} style={{ flex: 1 }} innerStyle={styles.tile}>
+                <Pressable key={x.label} style={{ flex: 1 }} onPress={() => jump(x.to)} accessibilityRole="button" accessibilityLabel={`${x.label} ${baht(x.v)}`}>
+                <Glass radius={20} innerStyle={styles.tile}>
                   <View style={[styles.tileBar, { backgroundColor: x.color }]} />
                   <Text style={styles.legendLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                     {x.label}
                   </Text>
                   <Text style={styles.legendAmount}>{baht(x.v)}</Text>
-                  <Text style={styles.legendPct}>{planned > 0 ? `${Math.round((x.v / planned) * 100)}%` : ' '}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Text style={styles.legendPct}>{planned > 0 ? `${Math.round((x.v / planned) * 100)}%` : ' '}</Text>
+                    <CaretRight size={12} color={colors.faint} weight="bold" />
+                  </View>
                 </Glass>
+                </Pressable>
               ))}
             </View>
             {/* The three things people come here to do, one tap each. */}
             <View style={styles.actions}>
               {[
+                { label: t('Update pay'), icon: <Wallet size={20} color={colors.ink} />, onPress: () => router.push('/profile?open=pay' as never) },
                 { label: t('Add a bill'), icon: <Plus size={20} color={colors.ink} weight="bold" />, onPress: () => setSheet({ stage: 'addBill' }) },
-                { label: t('Your subscriptions'), icon: <Receipt size={20} color={colors.ink} />, onPress: () => setSheet({ stage: 'subs' }) },
                 { label: t('Ask Kip'), icon: <ChatCircleDots size={20} color={colors.ink} />, onPress: () => router.push('/talk' as never) },
               ].map((a) => (
                 <Pressable key={a.label} onPress={a.onPress} accessibilityRole="button" accessibilityLabel={a.label} style={({ pressed }) => [styles.actionCol, pressed && { transform: [{ scale: 0.96 }] }]}>
@@ -242,10 +250,22 @@ export function MonthScreen({
             </View>
           </RiseIn>
           {/* Pay that can't carry the plan, said plainly and kindly (never red): more than the pay, or only the basics. */}
+          {/* The plan against the pay, in one line (approved 1 Dec). */}
+          <Text style={styles.planLine}>{t('Plan {planned} · pay {pay}', { planned: baht(planned), pay: baht(month.income) })}</Text>
           {overPay > 0 ? (
             <View style={styles.tight}>
               <Kip mood="careful" size={28} plain />
-              <Text style={styles.tightText}>{t('This plan is {amt} more than your pay. Lower a budget, or update your pay in Profile.', { amt: baht(overPay) })}</Text>
+              <View style={{ flex: 1, gap: 8 }}>
+                <Text style={styles.tightText}>
+                  {bills > month.income
+                    ? t('Bills alone are {amt} more than your pay. Is your pay right? If it is, see which bills you can lower or cancel.', { amt: baht(bills - month.income) })
+                    : t('This plan is {amt} more than your pay. Lower a budget, or update your pay in Profile.', { amt: baht(overPay) })}
+                </Text>
+                <Pressable onPress={() => (bills > month.income ? jump('bills') : jump('spend'))} style={styles.tightBtn} accessibilityRole="button">
+                  <Text style={styles.tightBtnText}>{bills > month.income ? t('Check bills') : t('Lower a budget')}</Text>
+                  <CaretRight size={12} color={colors.ink} weight="bold" />
+                </Pressable>
+              </View>
             </View>
           ) : tight ? (
             <View style={styles.tight}>
@@ -261,7 +281,7 @@ export function MonthScreen({
         </View>
 
         {/* 1 · Saved first: the goal and the safety net as two clear pots (approved 30 Nov). */}
-        <View ref={tourSpot('planSaving')} collapsable={false}>
+        <View ref={tourSpot('planSaving')} collapsable={false} onLayout={(e) => (sectionY.current.saving = e.nativeEvent.layout.y)}>
           <Section n={1} title={t('Saved first')} right={baht(saving)} why={t('The moment your pay lands, these come out first — before you can spend them')} />
           <RiseIn delay={140} style={[styles.cardWrap, { flexDirection: 'row', gap: 10 }]}>
             {!month.goal.isSafetyNet && (
@@ -298,12 +318,13 @@ export function MonthScreen({
         </View>
 
         {/* 2 · Bills */}
+        <View onLayout={(e) => (sectionY.current.bills = e.nativeEvent.layout.y)} collapsable={false} />
         <Section n={2} spot="planBills" title={t('Bills to pay')} right={baht(bills)} why={t('Set aside whole, never mixed with spending money')} />
         <RiseIn delay={180} style={styles.cardWrap}>
           <Glass radius={26} innerStyle={styles.card}>
             {/* every bill (rent too) opens its edit sheet: rename, type, amount, how often, delete */}
             <Pressable onPress={() => setSheet({ stage: 'editBill', which: 'rent' })} accessibilityRole="button" accessibilityLabel={t('Edit {name}', { name: t('Rent') })}>
-              <Row glyph={{ name: 'Rent', tint: colors.lavender }} title={t('Rent')} sub={t('Every month')} amount={baht(month.bills.rent)} right={<CaretRight size={14} color={colors.faint} />} />
+              <Row glyph={{ name: 'Rent', tint: colors.lavender }} title={t('Rent')} sub={month.rentDue?.day ? t('Every month · due on the {day}', { day: month.rentDue.day }) : t('Every month')} amount={baht(month.bills.rent)} right={<CaretRight size={14} color={colors.faint} />} />
             </Pressable>
             {(month.bills.items ?? []).map((b, i) => (
               <Pressable key={`${b.name}-${i}`} onPress={() => setSheet({ stage: 'editBill', which: i })} accessibilityRole="button" accessibilityLabel={t('Edit {name}', { name: b.name })}>
@@ -313,7 +334,13 @@ export function MonthScreen({
                   sub={
                     b.yearly
                       ? t('{type} · every year, due {month} · {total}', { type: typeName(typeOf(b)), month: dueLabel(b.yearly.due), total: baht(b.yearly.total) })
-                      : variesOf(b) ? t('{type} · changes each month', { type: typeName(typeOf(b)) }) : t('{type} · monthly', { type: typeName(typeOf(b)) })
+                      : b.day
+                        ? variesOf(b)
+                          ? t('{type} · changes each month · due on the {day}', { type: typeName(typeOf(b)), day: b.day })
+                          : t('{type} · monthly · due on the {day}', { type: typeName(typeOf(b)), day: b.day })
+                        : variesOf(b)
+                          ? t('{type} · changes each month', { type: typeName(typeOf(b)) })
+                          : t('{type} · monthly', { type: typeName(typeOf(b)) })
                   }
                   amount={b.yearly ? t('{amount}/mo', { amount: baht(b.amount) }) : baht(b.amount)}
                   divider
@@ -347,13 +374,24 @@ export function MonthScreen({
         {notice ? <Text style={[styles.note, { color: colors.ink }]}>{notice}</Text> : null}
 
         {/* 3 · Spending, as must-haves and nice-to-haves (approved 30 Nov): bills take from nice-to-haves first. */}
+        <View onLayout={(e) => (sectionY.current.spend = e.nativeEvent.layout.y)} collapsable={false} />
         <Section
           n={3}
           spot="planSpend"
           title={t('Spending money')}
           right={baht(spending)}
-          why={t('About {daily} a day · when bills go up, Kip trims “Nice to have” first', { daily: baht(dailyOf(month)) })}
+          why={t('When bills go up, Kip trims “Nice to have” first')}
         />
+        <View style={styles.spendTiles}>
+          <Glass radius={20} style={{ flex: 1 }} innerStyle={styles.tile}>
+            <Text style={styles.legendLabel}>{t('This cycle')}</Text>
+            <Text style={styles.legendAmount}>{baht(spending)}</Text>
+          </Glass>
+          <Glass radius={20} style={{ flex: 1 }} innerStyle={styles.tile}>
+            <Text style={styles.legendLabel}>{t('Planned per day')}</Text>
+            <Text style={styles.legendAmount}>{t('{amount}/day', { amount: baht(dailyOf(month)) })}</Text>
+          </Glass>
+        </View>
         {needs.length > 0 && wants.length > 0 && (
           <View style={styles.split}>
             <View style={{ flex: needSum, backgroundColor: colors.peach, borderRadius: 99 }} />
@@ -372,6 +410,14 @@ export function MonthScreen({
                 <Text style={styles.groupLabel}>{g.label}</Text>
                 <Text style={styles.groupSum}>{baht(g.sum)}</Text>
               </View>
+              {gi === 0 && (
+                <View style={styles.tableHead}>
+                  <Text style={[styles.tableHeadText, { flex: 1 }]}>{t('Category')}</Text>
+                  <Text style={[styles.tableHeadText, styles.colNum]}>{t('Set')}</Text>
+                  <Text style={[styles.tableHeadText, styles.colNum]}>{t('Left')}</Text>
+                  <View style={{ width: 14 }} />
+                </View>
+              )}
               <RiseIn delay={220 + gi * 40} style={styles.cardWrap}>
                 <Glass radius={26} innerStyle={styles.card}>
                   {g.list.map((s, i) => {
@@ -385,20 +431,17 @@ export function MonthScreen({
                         accessibilityRole="button"
                         accessibilityLabel={t('{name}, {amount}, {left} left. Change', { name: c.name, amount: baht(s.amount), left: baht(left) })}
                         style={[styles.row, i > 0 && styles.divider]}>
-                        <View style={{ width: 48, height: 48 }}>
-                          <Ring pct={s.amount ? left / s.amount : 0} size={48} stroke={4.5} color={colors.limeDeep} delay={300 + i * 60} />
-                          <Image source={ICON3D[CAT_ICON3D[s.key]]} style={{ position: 'absolute', left: 9, top: 9, width: 30, height: 30 }} contentFit="contain" />
+                        <View style={{ width: 40, height: 40 }}>
+                          <Ring pct={s.amount ? left / s.amount : 0} size={40} stroke={4} color={colors.limeDeep} delay={300 + i * 60} />
+                          <Image source={ICON3D[CAT_ICON3D[s.key]]} style={{ position: 'absolute', left: 8, top: 8, width: 24, height: 24 }} contentFit="contain" />
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
-                          <Text style={styles.rowName}>{c.name}</Text>
-                          <Text style={styles.sub} numberOfLines={textStep ? 2 : 1}>
-                            {hintFor(s.key)}
+                          <Text style={styles.rowName} numberOfLines={2}>
+                            {c.name}
                           </Text>
                         </View>
-                        <View style={{ alignItems: 'flex-end' }}>
-                          <Text style={styles.amount}>{baht(s.amount)}</Text>
-                          {spent ? <Text style={styles.sub}>{t('{amt} left', { amt: baht(left) })}</Text> : null}
-                        </View>
+                        <Text style={[styles.amount, styles.colNum]}>{baht(s.amount)}</Text>
+                        <Text style={[styles.colLeft, styles.colNum, used > s.amount && { color: colors.orangeText }]}>{spent ? (used > s.amount ? `−${baht(used - s.amount)}` : baht(left)) : '—'}</Text>
                         {isPlus ? <CaretRight size={14} color={colors.faint} /> : <MiniLock />}
                       </Pressable>
                     );
@@ -589,22 +632,6 @@ export function MonthScreen({
   );
 }
 
-/** The small line under each spending category. */
-function hintFor(k: CatKey) {
-  if (isCustom(k)) return CATEGORY[k]?.need ? t('Your own · a need') : t('Your own · a want');
-  const hint: Record<CatKey, string> = {
-    food: t('฿150 a day at least'),
-    transport: t('BTS/MRT, bus or bike taxi'),
-    shopping: t('Clothes, gadgets, online'),
-    fun: t('Going out, treats, hobbies'),
-    health_beauty: t('Pharmacy, haircut, toiletries'),
-    learning: t('Courses, books'),
-    giving: t('Family, merit, gifts'),
-    other: t('Laundry, small things'),
-    spend_freely: t('One pot for everything day to day'),
-  };
-  return hint[k];
-}
 
 /** Each part is at least wide enough to read its amount (฿12,345), however small its share. */
 function FlowPart({ flex, color, label, amount, delay, kind }: { flex: number; color: string; label: string; amount: number; delay: number; kind: 'accent' | 'solid' | 'plain' }) {
@@ -1275,6 +1302,14 @@ const styles = themed(() =>
     potTrack: { height: 6, borderRadius: 3, backgroundColor: blackA(0.08), overflow: 'hidden', marginVertical: 4 },
     potFill: { height: 6, borderRadius: 3, backgroundColor: colors.solid },
     potLine: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: colors.onAccentMuted },
+    planLine: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, textAlign: 'center', marginTop: 16, fontVariant: ['tabular-nums'] },
+    tightBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: inkA(0.06) },
+    tightBtnText: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink },
+    spendTiles: { flexDirection: 'row', gap: 8, paddingHorizontal: 18, marginBottom: 4 },
+    tableHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 38, paddingRight: 38, marginBottom: 6 },
+    tableHeadText: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
+    colNum: { width: 60, textAlign: 'right' },
+    colLeft: { fontFamily: fonts.regular, fontSize: 14, color: colors.muted, fontVariant: ['tabular-nums'] },
     split: { flexDirection: 'row', gap: 3, height: 10, marginLeft: 52, marginRight: 22, marginBottom: 4 },
     group: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 22, marginTop: 12, marginBottom: 8 },
     groupLabel: { flex: 1, fontFamily: fonts.medium, fontSize: 14, color: colors.ink },

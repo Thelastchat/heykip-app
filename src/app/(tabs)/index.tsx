@@ -18,6 +18,7 @@ import { BillStack, type Bill } from '@/components/home/BillStack';
 import { CatSheet, type CatInfo } from '@/components/home/CatSheet';
 import { OverSheet, type OverInfo } from '@/components/home/OverSheet';
 import { TodaySheet } from '@/components/home/TodaySheet';
+import { Sheet } from '@/components/profile/Sheet';
 import { SlipFinder } from '@/components/home/SlipFinder';
 import { homeTour, Tour } from '@/components/Tour';
 import { tourSpot, useTourScroll } from '@/lib/tour';
@@ -114,6 +115,7 @@ export default function Home() {
   // ---- the month in numbers (the same numbers as the + screen) ----
   const { P, spendBudget, leftMonth, dailyToday, leftToday, pace, overToday, overMonth, leftAtStart, daysAfter, dailyAfter, extraIn, billDiff, cover: coverIn, coverToday, swept } = monthNumbers(month, spent, now);
   const [todayOpen, setTodayOpen] = useState(false);
+  const [allBills, setAllBills] = useState(false);
   // The plan is bigger than the pay (approved 30 Nov): Home leads with the gap, not a daily amount that isn't real money.
   const fit = month ? planFit(month) : null;
   const overPlan = !!fit && fit.overPay > 0;
@@ -766,6 +768,53 @@ export default function Home() {
           )}
         </RiseIn>
 
+        {/* Log spending, right under the number it changes (approved 1 Dec): one way to log, not a floating + too. */}
+        <RiseIn delay={150} style={{ paddingHorizontal: 20, marginTop: 16 }}>
+          <Squish
+            ref={tourSpot('plus')}
+            haptic={false}
+            accessibilityRole="button"
+            accessibilityLabel={t('Log spending')}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              router.push('/add');
+            }}
+            style={styles.logBtn}>
+            <Plus size={18} color={colors.paper} weight="bold" />
+            <Text style={styles.logText}>{t('Log spending')}</Text>
+          </Squish>
+        </RiseIn>
+
+        {/* the pay month, small: spent so far against the plan's line. Tap for the whole chart. */}
+        {spendBudget > 0 && (
+          <RiseIn delay={180} style={{ paddingHorizontal: 20, marginTop: 16 }}>
+            <Pressable ref={tourSpot('month')} style={styles.paceRow} onPress={() => setPaceOpen(true)} accessibilityRole="button" accessibilityLabel={t('This pay month — see the details')}>
+              <View style={styles.paceHead}>
+                <Text style={styles.weekLbl}>{t('This pay month')}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Text style={styles.paceSpent}>{t('{spent} spent of {total}', { spent: baht(line.spent), total: baht(spendBudget) })}</Text>
+                  <CaretRight size={12} color={colors.muted} weight="bold" />
+                </View>
+              </View>
+              <View style={styles.paceTrack}>
+                <View style={[styles.paceFill, { width: `${Math.min(100, Math.max(2, (line.spent / spendBudget) * 100))}%`, backgroundColor: line.inside ? colors.limeDeep : colors.orange }]} />
+                <View style={[styles.paceMark, { left: `${Math.min(100, Math.max(0, (planSoFar / spendBudget) * 100))}%` }]} />
+              </View>
+              <View style={styles.paceFoot}>
+                <Text style={styles.paceNote}>{t('Plan so far {amount}', { amount: baht(planSoFar) })}</Text>
+                {/* The verdict (approved 1 Dec): no working it out — over, under or on plan, against the plan for today. */}
+                <Text style={[styles.paceVerdict, line.spent - planSoFar > 10 ? { color: colors.orangeText } : null]}>
+                  {line.spent - planSoFar > 10
+                    ? t('{amount} over plan', { amount: baht(line.spent - planSoFar) })
+                    : planSoFar - line.spent > 10
+                      ? t('{amount} under plan', { amount: baht(planSoFar - line.spent) })
+                      : t('On plan')}
+                </Text>
+              </View>
+            </Pressable>
+          </RiseIn>
+        )}
+
         {/* Kip: one line on Home; tap to read the whole thing. When Kip notices something, the line becomes a card. */}
         <RiseIn delay={240} style={{ paddingHorizontal: 20, marginTop: 16 }}>
           {kipDone ? (
@@ -829,6 +878,30 @@ export default function Home() {
           )}
         </RiseIn>
 
+        {/* bills */}
+        {bills.length > 0 && (
+          <RiseIn delay={300} style={{ paddingHorizontal: 20 }}>
+            <View ref={tourSpot('bills')} collapsable={false}>
+              <Section title={t('Bills this cycle')} right={t('{n} of {total} paid', { n: bills.filter((b) => b.paid).length, total: bills.length })} inset={false} />
+              <BillStack bills={bills} onPaid={(k, p) => setPaid(k, p)} subs={subsLine} compact onAll={() => setAllBills(true)} />
+              <Sheet open={allBills} onClose={() => setAllBills(false)} title={t('Bills this cycle')}>
+                <BillStack bills={bills} onPaid={(k, p) => setPaid(k, p)} subs={subsLine} />
+              </Sheet>
+              {asking && (
+                <BillAmountSheet
+                  name={asking.name}
+                  planned={asking.planned}
+                  onClose={() => setAsking(null)}
+                  onPaid={(actual) => {
+                    const k = asking.key;
+                    setAsking(null);
+                    setPaid(k, true, false, actual);
+                  }}
+                />
+              )}
+            </View>
+          </RiseIn>
+        )}
         {/* goal */}
         <RiseIn delay={300}>
           <Section title={goals.length > 1 ? t('Your goals') : goal?.kind === 'monthly' ? t('Savings goals') : t('Your goal')} />
@@ -855,45 +928,6 @@ export default function Home() {
             )}
           </ScrollView>
         </RiseIn>
-
-        {/* the pay month, small: spent so far against the plan's line. Tap for the whole chart. */}
-        {spendBudget > 0 && (
-          <RiseIn delay={300} style={{ paddingHorizontal: 20, marginTop: 28 }}>
-            <Pressable ref={tourSpot('month')} style={styles.paceRow} onPress={() => setPaceOpen(true)} accessibilityRole="button" accessibilityLabel={t('This pay month — see the details')}>
-              <View style={styles.paceHead}>
-                <Text style={styles.weekLbl}>{t('This pay month')}</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Text style={styles.paceSpent}>{t('{amount} spent', { amount: baht(line.spent) })}</Text>
-                  <CaretRight size={12} color={colors.muted} weight="bold" />
-                </View>
-              </View>
-              <View style={styles.paceTrack}>
-                <View style={[styles.paceFill, { width: `${Math.min(100, Math.max(2, (line.spent / spendBudget) * 100))}%`, backgroundColor: line.inside ? colors.limeDeep : colors.orange }]} />
-                <View style={[styles.paceMark, { left: `${Math.min(100, Math.max(0, (planSoFar / spendBudget) * 100))}%` }]} />
-              </View>
-              <View style={styles.paceFoot}>
-                <Text style={styles.paceNote}>{t('Plan so far {amount}', { amount: baht(planSoFar) })}</Text>
-                <Text style={styles.paceNote}>{t('of {amount}', { amount: baht(spendBudget) })}</Text>
-              </View>
-            </Pressable>
-          </RiseIn>
-        )}
-
-        <RiseIn delay={200} style={{ paddingHorizontal: 20, marginTop: 24 }}>
-          <View ref={tourSpot('week')} collapsable={false}>
-            <View style={styles.weekHead}>
-              <Text style={styles.weekLbl}>{t('This week')}</Text>
-              <Squish style={styles.calBtn} accessibilityRole="button" onPress={() => router.push('/calendar' as never)}>
-                <CalendarBlank size={15} color={colors.ink} />
-                <Text style={styles.calText}>{t('Full calendar')}</Text>
-              </Squish>
-            </View>
-            <WeekStrip start={P.start} end={P.end} byDay={spent.byDay} daily={dailyPlan} selected={selectedDay} onSelect={(d) => setDayOpen(d)} now={now} />
-          </View>
-        </RiseIn>
-
-        {/* Kip finding slips: only when there's something to set up or something new */}
-        <SlipFinder isPlus={isPlus} />
 
         {/* left to spend */}
         <RiseIn delay={360}>
@@ -932,6 +966,22 @@ export default function Home() {
           </ScrollView>
         </RiseIn>
 
+        <RiseIn delay={200} style={{ paddingHorizontal: 20, marginTop: 24 }}>
+          <View ref={tourSpot('week')} collapsable={false}>
+            <View style={styles.weekHead}>
+              <Text style={styles.weekLbl}>{t('This week')}</Text>
+              <Squish style={styles.calBtn} accessibilityRole="button" onPress={() => router.push('/calendar' as never)}>
+                <CalendarBlank size={15} color={colors.ink} />
+                <Text style={styles.calText}>{t('Full calendar')}</Text>
+              </Squish>
+            </View>
+            <WeekStrip start={P.start} end={P.end} byDay={spent.byDay} daily={dailyPlan} selected={selectedDay} onSelect={(d) => setDayOpen(d)} now={now} />
+          </View>
+        </RiseIn>
+
+        {/* Kip finding slips: only when there's something to set up or something new */}
+        <SlipFinder isPlus={isPlus} />
+
         {/* Plus: only for people who don't have it yet */}
         {!isPlus && (
           <RiseIn delay={420}>
@@ -961,27 +1011,6 @@ export default function Home() {
           </RiseIn>
         )}
 
-        {/* bills */}
-        {bills.length > 0 && (
-          <RiseIn delay={480} style={{ paddingHorizontal: 20 }}>
-            <View ref={tourSpot('bills')} collapsable={false}>
-              <Section title={t('Monthly bills')} right={t('{n} of {total} paid', { n: bills.filter((b) => b.paid).length, total: bills.length })} inset={false} />
-              <BillStack bills={bills} onPaid={(k, p) => setPaid(k, p)} subs={subsLine} />
-              {asking && (
-                <BillAmountSheet
-                  name={asking.name}
-                  planned={asking.planned}
-                  onClose={() => setAsking(null)}
-                  onPaid={(actual) => {
-                    const k = asking.key;
-                    setAsking(null);
-                    setPaid(k, true, false, actual);
-                  }}
-                />
-              )}
-            </View>
-          </RiseIn>
-        )}
       </ScrollView>
 
       {paceOpen && month && (
@@ -1099,18 +1128,6 @@ export default function Home() {
         </View>
       )}
 
-      <Squish
-        ref={tourSpot('plus')}
-        haptic={false}
-        accessibilityRole="button"
-        accessibilityLabel={t('Add it yourself')}
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-          router.push('/add');
-        }}
-        style={[styles.fab, { bottom: 104 + Math.max(insets.bottom, 12) - 12 }]}>
-        <Plus size={26} color={colors.paper} weight="bold" />
-      </Squish>
 
       {/* First-use tour (approved mockup): once, after Home has loaded */}
       <Tour name="home" stops={homeTour} ready={Boolean(month) && !sheet} scrollBy={tourScroll.scrollBy} />
@@ -1163,6 +1180,9 @@ const styles = themed(() =>
     hello: { paddingHorizontal: 20, paddingTop: 20, fontFamily: fonts.regular, fontSize: 30, lineHeight: 36, letterSpacing: -0.9, color: colors.ink },
     l1: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink, marginTop: 4 },
     l2: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, marginTop: 2, fontVariant: ['tabular-nums'] },
+    logBtn: { height: 52, borderRadius: 999, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+    logText: { fontFamily: fonts.semibold, fontSize: 16, color: colors.paper },
+    paceVerdict: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink },
     paceRow: { borderRadius: 24, backgroundColor: colors.paper, paddingHorizontal: 20, paddingVertical: 16, boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 10px 30px rgba(0,0,0,0.06)' },
     paceHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
     paceTrack: { height: 8, borderRadius: 4, backgroundColor: inkA(0.07) },

@@ -119,12 +119,16 @@ function GlyphIcon({ g, color = '#2A2A2A', size = 20 }: { g: Glyph; color?: stri
   );
 }
 
-export function BillStack({ bills, onPaid, subs }: { bills: Bill[]; onPaid: (key: string, paid: boolean) => void; subs?: { n: number; perMonth: number } }) {
+/**
+ * compact (Home, approved 1 Dec): the summary, only the next bill to pay (open, ready to slide) and "See all bills".
+ * The full stack lives in the sheet that opens from there.
+ */
+export function BillStack({ bills, onPaid, subs, compact, onAll }: { bills: Bill[]; onPaid: (key: string, paid: boolean) => void; subs?: { n: number; perMonth: number }; compact?: boolean; onAll?: () => void }) {
   // What's due next comes first (approved mockup); bills without a day keep their place after them, estimates last.
   const rank = (b: Bill) => (b.estimate ? 1e6 : b.due && !b.paid ? b.due.days : 1e5);
   const unpaid = bills.filter((b) => !b.paid).sort((a, b) => rank(a) - rank(b));
   const [openKey, setOpenKey] = useState<string | null>(unpaid[0]?.key ?? null);
-  const order = [...unpaid, ...bills.filter((b) => b.paid)];
+  const order = compact ? unpaid.slice(0, 1) : [...unpaid, ...bills.filter((b) => b.paid)];
   // A new pay cycle brings every bill back unpaid: open the first one again so "slide to mark paid" is right there.
   const unpaidKeys = unpaid.map((b) => b.key).join('|');
   useEffect(() => {
@@ -133,7 +137,7 @@ export function BillStack({ bills, onPaid, subs }: { bills: Bill[]; onPaid: (key
   }, [unpaidKeys]);
   const total = bills.reduce((a, b) => a + b.amount, 0);
   const left = unpaid.reduce((a, b) => a + b.amount, 0);
-  const open = order.find((b) => b.key === openKey && !b.paid) ? openKey : null;
+  const open = compact ? (order[0]?.key ?? null) : order.find((b) => b.key === openKey && !b.paid) ? openKey : null;
   const next = unpaid.find((b) => b.due);
 
   return (
@@ -236,15 +240,25 @@ export function BillStack({ bills, onPaid, subs }: { bills: Bill[]; onPaid: (key
         );
       })}
 
+      {compact ? (
+        <Pressable onPress={onAll} style={styles.subs} accessibilityRole="button" accessibilityLabel={t('See all bills')}>
+          <Text style={[styles.addText, { flex: 1 }]}>
+            {t('See all bills')} <Text style={{ color: colors.muted }}>· {bills.length}</Text>
+          </Text>
+          <Text style={{ color: colors.faint, fontSize: 16 }}>›</Text>
+        </Pressable>
+      ) : null}
+      {!compact && (
       <Pressable onPress={() => router.push('/month?add=1')} style={styles.add} accessibilityRole="button" accessibilityLabel={t('Add to every month')}>
         <View style={styles.addDot}>
           <Text style={{ color: colors.paper, fontSize: 18, lineHeight: 20 }}>+</Text>
         </View>
         <Text style={styles.addText}>{t('Add to every month')}</Text>
       </Pressable>
+      )}
       {/* Subscriptions (approved 27 Nov): once there are any, this opens the page with all of them; before that, Kip
           reads the phone's list for the ones that never make a bank slip. */}
-      {subs && subs.n > 0 ? (
+      {compact ? null : subs && subs.n > 0 ? (
         <Pressable onPress={() => router.push('/subscriptions' as never)} style={styles.subs} accessibilityRole="button" accessibilityLabel={t('Subscriptions')}>
           <KipStill size={22} />
           <Text style={[styles.addText, { flex: 1 }]}>
