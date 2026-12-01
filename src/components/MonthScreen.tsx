@@ -206,7 +206,7 @@ export function MonthScreen({
               parts={[
                 { v: saving, color: colors.limeDeep },
                 { v: bills, color: colors.ink },
-                { v: spending, color: colors.peach },
+                { v: spending, color: colors.orange },
               ]}>
               <Text style={styles.ringLabel}>{t('Pay')}</Text>
               <Text style={styles.ringAmount} numberOfLines={1} adjustsFontSizeToFit>
@@ -222,7 +222,7 @@ export function MonthScreen({
               {[
                 { label: t('Saved first'), v: saving, color: colors.limeDeep, to: 'saving' as const },
                 { label: t('Bills to pay'), v: bills, color: colors.ink, to: 'bills' as const },
-                { label: t('Spending money'), v: spending, color: colors.peach, to: 'spend' as const },
+                { label: t('Spending money'), v: spending, color: colors.orange, to: 'spend' as const },
               ].map((x) => (
                 <Pressable key={x.label} style={{ flex: 1 }} onPress={() => jump(x.to)} accessibilityRole="button" accessibilityLabel={`${x.label} ${baht(x.v)}`}>
                 <Glass radius={20} innerStyle={styles.tile}>
@@ -419,12 +419,12 @@ export function MonthScreen({
         </View>
         {needs.length > 0 && wants.length > 0 && (
           <View style={styles.split}>
-            <View style={{ flex: needSum, backgroundColor: colors.peach, borderRadius: 99 }} />
+            <View style={{ flex: needSum, backgroundColor: colors.orange, borderRadius: 99 }} />
             <View style={{ flex: wantSum, backgroundColor: PEACH_SOFT, borderRadius: 99 }} />
           </View>
         )}
         {[
-          { label: t('Must-haves'), list: needs, sum: needSum, tint: colors.peach },
+          { label: t('Must-haves'), list: needs, sum: needSum, tint: colors.orange },
           { label: t('Nice to have'), list: wants, sum: wantSum, tint: PEACH_SOFT },
         ]
           .filter((g) => g.list.length > 0)
@@ -766,8 +766,8 @@ function FooterFade() {
 
 /** The safety net's card: the light lilac in both looks, so its dark text always reads (like the lime goal card). */
 const POT_LILAC = '#E7E1F0';
-/** Nice-to-haves: the spending peach, lighter (one colour family for spending, not a new hue). */
-const PEACH_SOFT = '#FDEBD5';
+/** Nice-to-haves: the spending orange's lighter step, our peach (one colour family for spending, not a new hue). */
+const PEACH_SOFT = '#FCDCB3';
 
 /** The pay as a ring in parts (approved 30 Nov; bigger and without the ruler ticks, 1 Dec): rounded segments with a gap
  * between them, and a frosted centre. */
