@@ -88,6 +88,8 @@ function loadMonth(userId: string): Promise<MonthBudget | null> {
       shared.month = next;
       shared.at = Date.now();
       shared.subs.forEach((f) => f(next));
+      // A new phone, a reinstall or a fresh sign-in: set the bill reminders now, not only after the next change.
+      if (next) syncReminders(next);
     }
     return shared.month;
   })().finally(() => {

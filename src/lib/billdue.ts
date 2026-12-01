@@ -16,7 +16,7 @@ export const REMINDS: Remind[] = ['before', 'day', 'off'];
 /** Reminders go out at 9:00 in the morning. */
 export const REMIND_HOUR = 9;
 
-export type DueBill = { key: string; name: string; amount: number; day: number; remind: Remind; yearly?: string; paid: boolean; explicit: boolean };
+export type DueBill = { key: string; name: string; amount: number; day: number; remind: Remind; yearly?: string; paid: boolean; explicit: boolean; varies?: boolean };
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 /** Day `day` of a month, or its last day when the month is shorter. */
@@ -39,6 +39,7 @@ export function dueBills(m: MonthBudget, now = new Date()): DueBill[] {
         yearly: b.yearly?.due,
         paid: paid.includes(`item:${b.name}`),
         explicit: true,
+        varies: !!b.varies,
       });
   return out;
 }
@@ -74,7 +75,7 @@ export function nextDue(b: DueBill, payday: number | null, now = new Date()): { 
   return null;
 }
 
-export type Reminder = { id: string; key: string; at: Date; name: string; amount: number; when: 'tomorrow' | 'today' };
+export type Reminder = { id: string; key: string; at: Date; name: string; amount: number; when: 'tomorrow' | 'today'; varies?: boolean };
 
 /**
  * The reminders to have waiting on the phone: for each bill with a reminder, its next few due dates (a paid one
@@ -90,7 +91,7 @@ export function remindersFor(m: MonthBudget, now = new Date(), max = 60): Remind
       const d = nextDue({ ...b, paid: n === 0 ? b.paid : true }, m.payday, at);
       if (!d) break;
       const fire = new Date(d.date.getFullYear(), d.date.getMonth(), d.date.getDate() - (b.remind === 'before' ? 1 : 0), REMIND_HOUR);
-      if (fire > now) out.push({ id: `bill:${b.key}:${d.date.toISOString().slice(0, 10)}`, key: b.key, at: fire, name: b.name, amount: b.amount, when: b.remind === 'before' ? 'tomorrow' : 'today' });
+      if (fire > now) out.push({ id: `bill:${b.key}:${d.date.toISOString().slice(0, 10)}`, key: b.key, at: fire, name: b.name, amount: b.amount, when: b.remind === 'before' ? 'tomorrow' : 'today', varies: !!b.varies });
       at = new Date(d.date.getTime() + 86_400_000);
     }
   }

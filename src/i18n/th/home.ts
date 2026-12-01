@@ -553,6 +553,8 @@ const th: Record<string, string> = {
   'Nice to have': 'ใช้ตามใจ',
   'Unspent money isn’t lost': 'ใช้ไม่หมด ไม่หายไปไหน',
   'Spending money you didn’t use, and bill money set aside but not needed, moves to your safety net on payday.': 'เงินใช้จ่ายที่เหลือ กับเงินที่เผื่อบิลไว้แต่ไม่ได้จ่าย ย้ายเข้าเงินสำรองให้ตอนเงินเดือนออก',
+  '{name} about {amount} is due tomorrow': '{name} ประมาณ {amount} ครบกำหนดพรุ่งนี้',
+  '{name} about {amount} is due today': '{name} ประมาณ {amount} ครบกำหนดวันนี้',
 };
 
 export default th;

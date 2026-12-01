@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 
 import { remindersFor } from '@/lib/billdue';
 import type { MonthBudget } from '@/lib/budget';
-import { t } from '@/lib/i18n';
+import { getLang, t } from '@/lib/i18n';
 import { baht } from '@/lib/money';
 
 const OFF_KEY = 'heykip.billReminders';
@@ -66,6 +66,20 @@ export async function phoneNotifications(): Promise<'allowed' | 'ask' | 'blocked
   return p.granted ? 'allowed' : p.canAskAgain ? 'ask' : 'blocked';
 }
 
+/**
+ * Signed out or account deleted (1 Dec): nothing of theirs keeps arriving on this phone — no bill amounts on the
+ * lock screen, no evening check-ins. Clears every waiting HeyKip notification and what the phone remembered for them.
+ */
+export async function clearPhoneReminders() {
+  const N = notifications();
+  try {
+    if (N) await N.cancelAllScheduledNotificationsAsync();
+    await AsyncStorage.multiRemove([SIG_KEY, 'heykip.checkin', 'heykip.checkin.logged', 'heykip.checkin.days']);
+  } catch {
+    // best effort
+  }
+}
+
 /** Make the phone's waiting reminders match the month. Quiet: never asks permission, never throws. */
 export async function syncReminders(month: MonthBudget | null, force = false) {
   const N = notifications();
@@ -73,7 +87,7 @@ export async function syncReminders(month: MonthBudget | null, force = false) {
   try {
     const on = await remindersOn();
     const list = on ? remindersFor(month) : [];
-    const sig = (on ? 'on|' : 'off|') + list.map((r) => `${r.id}@${r.at.getTime()}|${r.amount}`).join(',');
+    const sig = (on ? 'on|' : 'off|') + getLang() + '|' + list.map((r) => `${r.id}@${r.at.getTime()}|${r.amount}`).join(',');
     if (!force && (await AsyncStorage.getItem(SIG_KEY)) === sig) return;
     if (!(await N.getPermissionsAsync()).granted) return;
     for (const n of await N.getAllScheduledNotificationsAsync()) if (n.identifier.startsWith('bill:')) await N.cancelScheduledNotificationAsync(n.identifier);
@@ -82,7 +96,14 @@ export async function syncReminders(month: MonthBudget | null, force = false) {
       await N.scheduleNotificationAsync({
         identifier: r.id,
         content: {
-          title: r.when === 'tomorrow' ? t('{name} {amount} is due tomorrow', { name, amount: baht(r.amount) }) : t('{name} {amount} is due today', { name, amount: baht(r.amount) }),
+          // A bill that changes every month (electricity, water) says "about": the real amount comes on the bill.
+          title: r.varies
+            ? r.when === 'tomorrow'
+              ? t('{name} about {amount} is due tomorrow', { name, amount: baht(r.amount) })
+              : t('{name} about {amount} is due today', { name, amount: baht(r.amount) })
+            : r.when === 'tomorrow'
+              ? t('{name} {amount} is due tomorrow', { name, amount: baht(r.amount) })
+              : t('{name} {amount} is due today', { name, amount: baht(r.amount) }),
           body: t('The money’s already set aside. Tick it when it’s paid.'),
         },
         trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: r.at },

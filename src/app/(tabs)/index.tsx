@@ -119,9 +119,10 @@ export default function Home() {
   const overPlan = !!fit && fit.overPay > 0;
   // Every evening check-in says that day's real amount (it's only sent on a night nothing was logged).
   useEffect(() => {
-    if (month) noteDays(nightAmounts(month, spent, monthNumbers, (p, d) => period(p, d).start.getTime(), now));
+    // A plan bigger than the pay has no real daily amount (Home shows the gap): the nudge then just asks, no number.
+    if (month) noteDays(overPlan ? {} : nightAmounts(month, spent, monthNumbers, (p, d) => period(p, d).start.getTime(), now));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [month, dailyToday, spent.total]);
+  }, [month, dailyToday, spent.total, overPlan]);
   const saving = month ? savingTotal(month) : 0;
   const split = month ? splitOf(month, goals.map(liteOf)) : new Map<string, number>();
   // When each goal really arrives at this month's pace — the same as the Goals screen (a new bill or a style change

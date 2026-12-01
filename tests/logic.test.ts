@@ -952,6 +952,10 @@ for (let n = 0; n < 2000; n++) {
     check('Due day: Netflix on the 5th is due 5 Dec, in 3 days', d.date.getDate() === 5 && d.date.getMonth() === 11 && d.days === 3, () => d);
     const r = remindersFor(m, now)[0];
     check('Reminders: the day before at 9:00 (4 Dec)', !!r && r.at.getDate() === 4 && r.at.getMonth() === 11 && r.at.getHours() === 9 && r.when === 'tomorrow', () => r);
+    check('Reminders: a fixed bill is not "about"', !!r && !r.varies, () => r);
+    const elec = addBill(m0, 'Electricity', 800, { type: 'utilities', day: 5, remind: 'before', varies: true }).month;
+    const re = remindersFor(elec, now)[0];
+    check('Reminders: a bill that changes every month says "about" (1 Dec)', !!re && re.varies === true && re.amount === 800, () => re);
     const onDay = new Date(2026, 11, 5, 10);
     check('Bill card: on the 5th, Netflix is due today', billNotice(m, onDay)?.late === 0, () => billNotice(m, onDay));
     const late = new Date(2026, 11, 7, 10);
