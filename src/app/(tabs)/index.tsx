@@ -770,7 +770,7 @@ export default function Home() {
         <RiseIn delay={240} style={{ paddingHorizontal: 20, marginTop: 16 }}>
           {kipDone ? (
             <KipDone text={kipDone.text} busy={noticeBusy} onUndo={undoNotice} />
-          ) : overPlan && fit ? (
+          ) : overPlan && fit && !((hidden[`overpay:${fit.overPay}`] ?? 0) > now.getTime()) ? (
             <OverPayCard
               overPay={fit.overPay}
               billsOver={fit.billsOver}
@@ -778,6 +778,8 @@ export default function Home() {
               income={fit.income}
               onPay={() => router.push('/profile?open=pay' as never)}
               onPlan={() => router.push('/month')}
+              // Closed: back in a week, or sooner if the gap changes (a new number is a new card).
+              onClose={() => hide(`overpay:${fit.overPay}`, now.getTime() + 7 * 864e5)}
             />
           ) : notice ? (
             <KipNotice

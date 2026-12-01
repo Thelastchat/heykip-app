@@ -2,7 +2,8 @@
 // card — the problem in one sentence, the exact change, "Do it" and "Not now". After Do it it shrinks to a "Done"
 // line with Undo. One card at a time; "1 of 2" says another is waiting.
 import { Image } from 'expo-image';
-import { StyleSheet, Text, View } from 'react-native';
+import { X } from 'phosphor-react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { KipStill } from '@/components/KipStill';
 import { Glass } from '@/components/glow/Glass';
@@ -306,7 +307,7 @@ export function KipDone({ text, onUndo, busy }: { text: string; onUndo: () => vo
  * The plan is bigger than the pay (approved 30 Nov). Bills alone over the pay → check the pay and the bills first;
  * otherwise → lower the plan or update the pay. Stays until the plan fits again (no "Not now": it's not a choice).
  */
-export function OverPayCard({ overPay, billsOver, bills, income, onPay, onPlan }: { overPay: number; billsOver: number; bills: number; income: number; onPay: () => void; onPlan: () => void }) {
+export function OverPayCard({ overPay, billsOver, bills, income, onPay, onPlan, onClose }: { overPay: number; billsOver: number; bills: number; income: number; onPay: () => void; onPlan: () => void; onClose: () => void }) {
   const billsFirst = billsOver > 0;
   const title = billsFirst ? t('Bills alone are {amount} more than your pay', { amount: baht(billsOver) }) : t('Your plan is {amount} more than your pay', { amount: baht(overPay) });
   const body = billsFirst
@@ -319,7 +320,10 @@ export function OverPayCard({ overPay, billsOver, bills, income, onPay, onPlan }
       <View accessibilityLabel={`${t('Kip noticed')}: ${title}`} style={styles.cardIn}>
         <View style={styles.top}>
           <KipStill size={26} />
-          <Text style={styles.kicker}>{t('Kip noticed')}</Text>
+          <Text style={[styles.kicker, { flex: 1 }]}>{t('Kip noticed')}</Text>
+          <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('Close')} style={styles.closeX}>
+            <X size={14} color={colors.muted} weight="bold" />
+          </Pressable>
         </View>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.body}>{body}</Text>
@@ -338,6 +342,7 @@ export function OverPayCard({ overPay, billsOver, bills, income, onPay, onPlan }
 
 const styles = themed(() =>
   StyleSheet.create({
+    closeX: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: inkA(0.06) },
     two: { flexDirection: 'row', marginTop: 12, borderRadius: 16, backgroundColor: inkA(0.04), paddingHorizontal: 12, paddingVertical: 10 },
     twoR: { flex: 1, borderLeftWidth: 1, borderLeftColor: inkA(0.08), paddingLeft: 12 },
     k: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },

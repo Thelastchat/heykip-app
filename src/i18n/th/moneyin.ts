@@ -60,6 +60,8 @@ const th: Record<string, string> = {
 
   // Your month
   'Tell Kip… “move ฿500 to Food”': 'บอก Kip… “ย้าย ฿500 ไปค่ากิน”',
+  'Tell Kip what to change': 'บอก Kip ว่าจะปรับอะไร',
+  'Or tell Kip how to split it': 'หรือบอก Kip ว่าจะแบ่งยังไง',
   'Change your month': 'ปรับแผนเดือนนี้',
   'Hmm, that doesn’t fit this month’s plan. Try saying it another way?': 'อืม แบบนี้ไม่เข้ากับแผนเดือนนี้ ลองพูดอีกแบบได้ไหม?',
   'New bill · every month': 'บิลใหม่ · ทุกเดือน',

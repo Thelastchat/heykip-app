@@ -73,7 +73,7 @@ export function MonthTellKip({ month, save }: { month: MonthBudget; save: (m: Mo
   return (
     <>
       <View style={{ marginBottom: 10 }}>
-        <TellKipBox placeholder={t('Tell Kip… “move ฿500 to Food”')} onAsk={ask} disabled={tell.busy} />
+        <TellKipBox placeholder={t('Tell Kip what to change')} onAsk={ask} disabled={tell.busy} />
       </View>
       {open && (tell.answer || tell.busy) && (
         <Sheet open onClose={() => (setOpen(false), tell.clear())} title={t('Change your month')}>

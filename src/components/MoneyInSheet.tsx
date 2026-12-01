@@ -274,7 +274,7 @@ export function MoneyInSheet({ items, onClose }: { items: MoneyIn[]; onClose: (m
                   );
                 })}
                 {isPlus ? (
-                  <TellKipBox placeholder={t('Or tell Kip… “half to {goal}”', { goal: goal ? goalName(goal) : t('my goal') })} onAsk={tell.ask} disabled={tell.busy} />
+                  <TellKipBox placeholder={t('Or tell Kip how to split it')} onAsk={tell.ask} disabled={tell.busy} />
                 ) : (
                   <TellKipPlus onPlus={() => (onClose(), router.push('/profile'))} />
                 )}

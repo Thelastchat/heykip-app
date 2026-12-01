@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Line } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, LinearGradient as SvgGradient, Rect, Stop } from 'react-native-svg';
 
 import { FormScroll } from '@/components/FormScroll';
 import { KeyboardSafe } from '@/components/KeyboardSafe';
@@ -463,6 +463,7 @@ export function MonthScreen({
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + (back ? 8 : 84) }]}>
+        <FooterFade />
         {isPlus && <MonthTellKip month={month} save={save} />}
         {back && <Button label={t('Looks good')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />}
       </View>
@@ -692,6 +693,22 @@ function Section({ n, title, right, spot, below, why }: { n: number; title: stri
       </View>
       {why ? <Text style={styles.why}>{why}</Text> : null}
     </View>
+  );
+}
+
+/** Behind the bottom bar: the page fades into it (see-through at the top), never a solid band with a line. */
+function FooterFade() {
+  return (
+    <Svg style={StyleSheet.absoluteFill} pointerEvents="none" preserveAspectRatio="none" viewBox="0 0 10 10">
+      <Defs>
+        <SvgGradient id="footFade" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={colors.bg} stopOpacity={0} />
+          <Stop offset="0.45" stopColor={colors.bg} stopOpacity={0.72} />
+          <Stop offset="1" stopColor={colors.bg} stopOpacity={0.9} />
+        </SvgGradient>
+      </Defs>
+      <Rect x="0" y="0" width="10" height="10" fill="url(#footFade)" />
+    </Svg>
   );
 }
 
@@ -1281,10 +1298,7 @@ const styles = themed(() =>
       right: 0,
       bottom: 0,
       paddingHorizontal: 20,
-      paddingTop: 12,
-      backgroundColor: colors.sheet,
-      borderTopWidth: 1,
-      borderTopColor: colors.line,
+      paddingTop: 28,
     },
 
     scrim: { flex: 1, backgroundColor: inkA(0.38) },
