@@ -56,7 +56,7 @@ export function WeekStrip({
             }
             accessibilityState={{ selected: on }}
             style={[styles.day, on && styles.on, later && { opacity: 0.5 }]}>
-            <Text style={[styles.dn, on && { color: glassA(0.6) }]}>{name}</Text>
+            <Text style={[styles.dn, on && { color: colors.paper, opacity: 0.65 }]}>{name}</Text>
             <Text style={[styles.dd, on && { color: colors.paper }]}>
               {d.getDate()}
               {isPayday ? <Text style={styles.pay}>฿</Text> : null}

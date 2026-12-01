@@ -57,7 +57,8 @@ function makePerson(i) {
   if (rnd() < 0.7) bills.push(['ค่าไฟ', Math.round((250 + rnd() * 900) / 10) * 10, { type: 'utilities' }]);
   if (rnd() < 0.6) bills.push([pick(['ค่าโทรศัพท์', 'AIS', 'True']), pick([299, 399, 499, 699]), { type: 'phone', day: pick([5, 15, 20, 28]), remind: 'before' }]);
   if (rnd() < 0.4) bills.push(['Netflix', pick([99, 169, 349, 419]), { type: 'streaming', day: pick([3, 12, 22]) }]);
-  for (const [name, amount, extra] of bills) m = X.addBill(m, name, amount, extra).month;
+  // Bills are added the way the app adds them (1 Dec): after fun money and the goal, living money bends too.
+  for (const [name, amount, extra] of bills) m = X.addBill(m, name, amount, extra, { living: true }).month;
   db.profiles[0].budget = m;
   const who = `#${i + 1} ${fmt(income)} pay${rent ? `, rent ${fmt(rent)}` : ', at home'}, payday ${payday}, ${goalKind}, ${plan === 'trial' ? 'Plus' : 'Free'}${heavy ? ', spends a lot' : ''}`;
   const look = rnd() < 0.3 ? 'dark' : 'light';
@@ -215,6 +216,8 @@ module.exports = async function peopleTests(browser) {
       const elec = p.bills.find((b) => b[0] === 'ค่าไฟ');
       if (elec && p.opts.lang === 'en') {
         await go(page, '/', 2500);
+        // Home shows only the next bill (1 Dec): the electricity bill may be in See all bills.
+        if (!(await page.getByRole('button', { name: new RegExp('^ค่าไฟ ') }).count())) await tap(page, visible(page.getByRole('button', { name: 'See all bills' })), { wait: 1000 }).catch(() => {});
         const card = visible(page.getByRole('button', { name: new RegExp('^ค่าไฟ ') }));
         await card.scrollIntoViewIfNeeded().catch(() => {});
         // Open its card (the first unpaid one is open already; tapping a closed one opens it).
