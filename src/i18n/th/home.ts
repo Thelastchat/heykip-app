@@ -582,6 +582,13 @@ const th: Record<string, string> = {
   'Find subscriptions you forgot': 'ให้ Kip หาค่าสมาชิกที่ยังไม่ได้ใส่',
   'Your pay {amount}. Change it': 'เงินเดือน {amount} แตะเพื่อแก้',
   '{n} you can cancel · {year} a year': '{n} รายการที่ยกเลิกได้ · ปีละ {year}',
+  // The bell (ก้อย 1 Dec)
+  'From Kip': 'จาก Kip',
+  'From Kip, {n} new': 'จาก Kip มีใหม่ {n} เรื่อง',
+  '{n} things waiting for you': 'มี {n} เรื่องรอคุณอยู่',
+  '1 thing waiting for you': 'มี 1 เรื่องรอคุณอยู่',
+  'Nothing new right now': 'ตอนนี้ยังไม่มีอะไรใหม่',
+  '{name}, open your goal': '{name} แตะเพื่อเปิดเป้าหมาย',
 };
 
 export default th;

@@ -44,6 +44,8 @@ export function PlanScreen({ back = true }: { back?: boolean }) {
     goalTarget: targets.length === goals.length ? targets.reduce((a, g) => a + g.target, 0) : 0,
     goalWhen: when ? monthYear(when) : null,
     goalIcon: goalIcon3D(goals[0]?.goalType ?? null),
+    goalPhoto: goals[0]?.photo ?? null,
+    goalPhotoKey: goals[0]?.photoKey ?? null,
     safetySaved: profile?.safety_saved ?? 0,
   };
   const pitch = plusPitch(month, goal.split(' ')[0] === 'Safety' ? t('your safety net') : goal.replace(/ trip$/i, ''), funLeft);

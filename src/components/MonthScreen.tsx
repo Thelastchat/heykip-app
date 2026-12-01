@@ -112,7 +112,7 @@ export function MonthScreen({
   /** As the tab (false): no back arrow, no Looks good, and room for the bar. */
   back?: boolean;
   /** For the two saving cards (approved 30 Nov): how far the goal and the safety net have got. */
-  progress?: { goalSaved: number; goalTarget: number; goalWhen: string | null; goalIcon: Icon3D; safetySaved: number };
+  progress?: { goalSaved: number; goalTarget: number; goalWhen: string | null; goalIcon: Icon3D; goalPhoto?: string | null; goalPhotoKey?: string | null; safetySaved: number };
 }) {
   const textStep = useTextStep();
   const insets = useSafeAreaInsets();
@@ -279,6 +279,10 @@ export function MonthScreen({
               <Pot
                 tint={colors.lime}
                 kind={t('Goal')}
+                // ก้อย 1 Dec: the goal card opens the goal, and shows its cover photo when there is one.
+                onPress={() => router.push('/goals')}
+                photo={progress?.goalPhoto ?? null}
+                photoKey={progress?.goalPhotoKey ?? null}
                 icon={progress?.goalIcon ?? 'plane'}
                 name={month.goal.title}
                 perMonth={goalAmount}
@@ -292,7 +296,7 @@ export function MonthScreen({
               />
             )}
             <Pot
-              tint={POT_LILAC}
+              dark
               kind={t('Safety net')}
               icon="shield"
               name={t('For emergencies')}
@@ -438,8 +442,10 @@ export function MonthScreen({
               {gi === 0 && (
                 <View style={styles.tableHead}>
                   <Text style={[styles.tableHeadText, { flex: 1 }]}>{t('Category')}</Text>
-                  <Text style={[styles.tableHeadText, styles.colNum]}>{t('Set')}</Text>
-                  <Text style={[styles.tableHeadText, styles.colNum]}>{t('Left')}</Text>
+                  <View style={styles.nums}>
+                    <Text style={[styles.tableHeadText, styles.colSet]}>{t('Set')}</Text>
+                    <Text style={[styles.tableHeadText, styles.colNum]}>{t('Left')}</Text>
+                  </View>
                   <View style={{ width: 14 }} />
                 </View>
               )}
@@ -465,8 +471,11 @@ export function MonthScreen({
                             {c.name}
                           </Text>
                         </View>
-                        <Text style={[styles.amount, styles.colNum]}>{baht(s.amount)}</Text>
-                        <Text style={[styles.colLeft, styles.colNum, used > s.amount && { color: colors.orangeText }]}>{spent ? (used > s.amount ? `−${baht(used - s.amount)}` : baht(left)) : '—'}</Text>
+                        {/* ก้อย 1 Dec: the amounts never wrap ("฿54,00 / 0"); a wider Set column, and they shrink a little if they must. */}
+                        <View style={styles.nums}>
+                          <Text style={[styles.amount, styles.colSet]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{baht(s.amount)}</Text>
+                          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.colLeft, styles.colNum, used > s.amount && { color: colors.orangeText }]}>{spent ? (used > s.amount ? `−${baht(used - s.amount)}` : baht(left)) : '—'}</Text>
+                        </View>
                         {isPlus ? <CaretRight size={14} color={colors.faint} /> : <MiniLock />}
                       </Pressable>
                     );
@@ -530,6 +539,10 @@ export function MonthScreen({
         {error ? <Text style={[styles.note, { color: colors.orange }]}>{error}</Text> : null}
       </ScrollView>
 
+      {/* Under the clock: the page fades out as it scrolls up, so titles never sit on top of the time (ก้อย 1 Dec). */}
+      <View pointerEvents="none" style={[styles.topFade, { height: insets.top + 20 }]}>
+        <TopFade />
+      </View>
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + (back ? 8 : 84) }]}>
         <FooterFade />
         {isPlus && <MonthTellKip month={month} save={save} />}
@@ -748,6 +761,22 @@ function Section({ n, title, right, spot, below, why }: { n: number; title: stri
   );
 }
 
+/** Behind the clock: solid page colour at the very top, see-through below it. */
+function TopFade() {
+  return (
+    <Svg style={StyleSheet.absoluteFill} pointerEvents="none" preserveAspectRatio="none" viewBox="0 0 10 10">
+      <Defs>
+        <SvgGradient id="topFade" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={colors.bg} stopOpacity={0.94} />
+          <Stop offset="0.6" stopColor={colors.bg} stopOpacity={0.7} />
+          <Stop offset="1" stopColor={colors.bg} stopOpacity={0} />
+        </SvgGradient>
+      </Defs>
+      <Rect x="0" y="0" width="10" height="10" fill="url(#topFade)" />
+    </Svg>
+  );
+}
+
 /** Behind the bottom bar: the page fades into it (see-through at the top), never a solid band with a line. */
 function FooterFade() {
   return (
@@ -764,8 +793,6 @@ function FooterFade() {
   );
 }
 
-/** The safety net's card: the light lilac in both looks, so its dark text always reads (like the lime goal card). */
-const POT_LILAC = '#E7E1F0';
 /** Nice-to-haves: the spending orange's lighter step, our peach (one colour family for spending, not a new hue). */
 const PEACH_SOFT = '#FCDCB3';
 
@@ -812,32 +839,57 @@ function PlanRing({ size, parts, children }: { size: number; parts: { v: number;
   );
 }
 
-/** One saving pot: what it is, what goes in each month, and how far it has got. Text stays dark on the pastel. */
-function Pot({ tint, kind, icon, name, perMonth, saved, target, lines }: { tint: string; kind: string; icon: Icon3D; name: string; perMonth: number; saved: number | null; target: number; lines: string[] }) {
-  return (
-    <View style={[styles.pot, { backgroundColor: tint }]}>
-      <View style={styles.potChip}>
-        <Text style={styles.potChipText}>{kind}</Text>
+/** One saving pot: what it is, what goes in each month, and how far it has got. The goal is lime (with its cover photo
+ *  on top when it has one) and opens the goal; the safety net is the black card in both looks, like Plus (ก้อย 1 Dec). */
+function Pot({ tint, dark = false, kind, icon, photo, photoKey, name, perMonth, saved, target, lines, onPress }: { tint?: string; dark?: boolean; kind: string; icon: Icon3D; photo?: string | null; photoKey?: string | null; name: string; perMonth: number; saved: number | null; target: number; lines: string[]; onPress?: () => void }) {
+  const ink = dark ? '#FFFFFF' : colors.onAccent;
+  const muted = dark ? 'rgba(255,255,255,0.66)' : colors.onAccentMuted;
+  const body = (
+    <>
+      {photo ? (
+        <View style={styles.potPhoto}>
+          <Image source={{ uri: photo, cacheKey: photoKey ?? undefined }} cachePolicy="disk" style={StyleSheet.absoluteFill} contentFit="cover" />
+          <View style={[styles.potChip, { position: 'absolute', left: 10, top: 10 }]}>
+            <Text style={styles.potChipText}>{kind}</Text>
+          </View>
+        </View>
+      ) : (
+        <>
+          <View style={[styles.potChip, dark && { backgroundColor: 'rgba(255,255,255,0.14)' }]}>
+            <Text style={[styles.potChipText, dark && { color: '#FFFFFF' }]}>{kind}</Text>
+          </View>
+          <Image source={ICON3D[icon]} style={{ width: 44, height: 44 }} contentFit="contain" />
+        </>
+      )}
+      <View style={styles.potNameRow}>
+        <Text style={[styles.potName, { color: ink, flex: 1 }]} numberOfLines={2}>
+          {name}
+        </Text>
+        {onPress && <CaretRight size={14} color={muted} weight="bold" />}
       </View>
-      <Image source={ICON3D[icon]} style={{ width: 44, height: 44 }} contentFit="contain" />
-      <Text style={styles.potName} numberOfLines={2}>
-        {name}
-      </Text>
-      <Text style={styles.potAmount}>
+      <Text style={[styles.potAmount, { color: ink }]}>
         {baht(perMonth)}
-        <Text style={styles.potPer}> {t('/ month')}</Text>
+        <Text style={[styles.potPer, { color: muted }]}> {t('/ month')}</Text>
       </Text>
       {saved !== null && target > 0 && (
-        <View style={styles.potTrack}>
-          <View style={[styles.potFill, { width: `${Math.max(3, Math.min(100, (saved / target) * 100))}%` }]} />
+        <View style={[styles.potTrack, dark && { backgroundColor: 'rgba(255,255,255,0.16)' }]}>
+          <View style={[styles.potFill, { width: `${Math.max(3, Math.min(100, (saved / target) * 100))}%` }, dark && { backgroundColor: colors.limeDeep }]} />
         </View>
       )}
       {lines.filter(Boolean).map((l) => (
-        <Text key={l} style={styles.potLine}>
+        <Text key={l} style={[styles.potLine, { color: muted }]}>
           {l}
         </Text>
       ))}
-    </View>
+    </>
+  );
+  const box = [styles.pot, dark ? styles.potDark : { backgroundColor: tint }, photo ? { paddingTop: 0 } : null];
+  return onPress ? (
+    <Squish style={box} onPress={onPress} haptic={false} accessibilityRole="button" accessibilityLabel={t('{name}, open your goal', { name })}>
+      {body}
+    </Squish>
+  ) : (
+    <View style={box}>{body}</View>
   );
 }
 
@@ -1304,7 +1356,11 @@ const styles = themed(() =>
     legendPct: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
     fits: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 6, marginTop: 16, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.sage },
     fitsText: { fontFamily: fonts.medium, fontSize: 13, color: colors.onAccent },
-    pot: { flex: 1, borderRadius: 24, padding: 16, gap: 4 },
+    pot: { flex: 1, borderRadius: 24, padding: 16, gap: 4, overflow: 'hidden' },
+    // The black card in both looks (like Plus). In dark mode a thin light edge keeps it from sinking into the page.
+    potDark: { backgroundColor: colors.solid, borderWidth: 1, borderColor: 'rgba(255,255,255,0.10)' },
+    potPhoto: { height: 96, marginHorizontal: -16, marginBottom: 8 },
+    potNameRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     potChip: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: whiteA(0.7), marginBottom: 4 },
     potChipText: { fontFamily: fonts.medium, fontSize: 11, color: colors.onAccent },
     potName: { fontFamily: fonts.medium, fontSize: 15, color: colors.onAccent },
@@ -1320,7 +1376,9 @@ const styles = themed(() =>
     spendTiles: { flexDirection: 'row', gap: 8, paddingHorizontal: 18, marginBottom: 4 },
     tableHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 38, paddingRight: 38, marginBottom: 6 },
     tableHeadText: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
-    colNum: { width: 60, textAlign: 'right' },
+    colNum: { width: 64, textAlign: 'right' },
+    colSet: { width: 74, textAlign: 'right' },
+    nums: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     colLeft: { fontFamily: fonts.regular, fontSize: 14, color: colors.muted, fontVariant: ['tabular-nums'] },
     split: { flexDirection: 'row', gap: 3, height: 10, marginLeft: 52, marginRight: 22, marginBottom: 4 },
     group: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 22, marginTop: 12, marginBottom: 8 },
@@ -1339,6 +1397,7 @@ const styles = themed(() =>
     addRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, borderTopWidth: 1, borderTopColor: inkA(0.06) },
     addDot: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
     leftovers: { padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
+    topFade: { position: 'absolute', left: 0, right: 0, top: 0, overflow: 'hidden' },
     footer: {
       position: 'absolute',
       left: 0,

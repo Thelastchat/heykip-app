@@ -3,7 +3,7 @@
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { CalendarBlank, CaretRight, Flame, LockSimple, Plus } from 'phosphor-react-native';
+import { Bell, CalendarBlank, CaretRight, Flame, LockSimple, Plus } from 'phosphor-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -14,6 +14,7 @@ import { plusPitch } from '@/components/plusPitch';
 import { Glass } from '@/components/glow/Glass';
 import { GlowBackground } from '@/components/glow/GlowBackground';
 import { CountUp, Float, RiseIn, Ring, Squish } from '@/components/glow/motion';
+import { Sheet as BellSheet } from '@/components/profile/Sheet';
 import { BillStack, type Bill } from '@/components/home/BillStack';
 import { CatSheet, type CatInfo } from '@/components/home/CatSheet';
 import { OverSheet, type OverInfo } from '@/components/home/OverSheet';
@@ -59,7 +60,7 @@ import { cancelSub, subsOf, subsTotal, type FreedTo, type Renewal } from '@/lib/
 import { sweptIn, withSweep } from '@/lib/sweep';
 import { CancelSheet, type CancelChoice } from '@/components/home/CancelSheet';
 import { useTextStep } from '@/lib/textSize';
-import { colors, fonts, inkA, themed, whiteA } from '@/theme';
+import { colors, fonts, glassA, inkA, themed, whiteA } from '@/theme';
 
 /** ฿ drawn smaller next to a big number. */
 // The baht sign at about half the number's size: big enough to read, small enough to let the number lead.
@@ -116,8 +117,8 @@ export default function Home() {
   const { P, spendBudget, leftMonth, dailyToday, leftToday, pace, overToday, overMonth, leftAtStart, daysAfter, dailyAfter, extraIn, billDiff, cover: coverIn, coverToday, swept } = monthNumbers(month, spent, now);
   const [todayOpen, setTodayOpen] = useState(false);
   const [allBills, setAllBills] = useState(false);
-  const [showFab, setShowFab] = useState(false);
-  const logBottom = useRef(400);
+  // The bell (ก้อย 1 Dec): Kip's reminders and questions wait here instead of filling Home.
+  const [bellOpen, setBellOpen] = useState(false);
   // The plan is bigger than the pay (approved 30 Nov): Home leads with the gap, not a daily amount that isn't real money.
   const fit = month ? planFit(month) : null;
   const overPlan = !!fit && fit.overPay > 0;
@@ -499,6 +500,26 @@ export default function Home() {
   const planSoFar = Math.max(0, spent.total - pace);
   // Payday (and the day after): the month's saving has just gone in — Kip says so before anything else.
   const paydaySaved = P.dayIndex <= 2 && goalPerMonth > 0 && !monthOver && paydayConfirmed && !!month && savingMoved(month, now);
+  // The bell: everything Kip wants to tell you or ask you waits there; the number is how many are waiting.
+  const overPayShown = overPlan && !!fit && !((hidden[`overpay:${fit.overPay}`] ?? 0) > now.getTime());
+  const bellCount = (kipDone ? 1 : 0) + (overPayShown ? 1 : 0) + allNotices.length + (paydaySaved ? 1 : 0);
+  /** A notice's second button: later, keep or cancel, or set up the bank. Anything that opens another screen closes the bell first. */
+  function later(n: Notice) {
+    if (n.kind === 'renew') {
+      setBellOpen(false);
+      setCancelFor(n);
+    } else if (n.kind === 'plus') {
+      setBellOpen(false);
+      save({ ...month!, plusNote: undefined });
+      router.push('/subscriptions');
+    } else if (n.kind === 'payday') {
+      if (n.bank) hide(`paydaylater:${pk}`, laterFor(n, new Date()));
+      else {
+        setBellOpen(false);
+        setBankOpen(true);
+      }
+    } else hide(n.id, laterFor(n, new Date()));
+  }
 
   // Kip's line: one whole sentence per case, so Thai word order stays natural.
   const say =
@@ -642,12 +663,6 @@ export default function Home() {
       <GlowBackground mood={fast ? 'fast' : 'calm'} />
       <ScrollView
         {...tourScroll.props}
-        onScroll={(e) => {
-          tourScroll.props.onScroll(e);
-          // The round + comes back once "Log spending" has scrolled out of sight (approved 1 Dec).
-          const past = e.nativeEvent.contentOffset.y > logBottom.current;
-          if (past !== showFab) setShowFab(past);
-        }}
         contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 200 }}
         showsVerticalScrollIndicator={false}>
         {/* top */}
@@ -668,6 +683,18 @@ export default function Home() {
               <CaretRight size={12} color={colors.muted} weight="bold" />
             </Pressable>
           )}
+          <Squish
+            style={styles.bell}
+            onPress={() => setBellOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={bellCount ? t('From Kip, {n} new', { n: bellCount }) : t('From Kip')}>
+            <Bell size={20} color={colors.ink} weight={bellCount ? 'fill' : 'regular'} />
+            {bellCount > 0 && (
+              <View style={styles.bellBadge}>
+                <Text style={styles.bellNum}>{bellCount > 9 ? '9+' : bellCount}</Text>
+              </View>
+            )}
+          </Squish>
         </RiseIn>
 
         <RiseIn delay={60}>
@@ -779,24 +806,22 @@ export default function Home() {
           )}
         </RiseIn>
 
-        {/* Log spending, right under the number it changes (approved 1 Dec): one way to log, not a floating + too. */}
-        <View onLayout={(e) => (logBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height)} collapsable={false}>
-        <RiseIn delay={150} style={{ paddingHorizontal: 20, marginTop: 16 }}>
-          <Squish
-            ref={tourSpot('plus')}
-            haptic={false}
-            accessibilityRole="button"
-            accessibilityLabel={t('Log spending')}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-              router.push('/add');
-            }}
-            style={styles.logBtn}>
-            <Plus size={18} color={colors.paper} weight="bold" />
-            <Text style={styles.logText}>{t('Log spending')}</Text>
-          </Squish>
+        {/* The week and found slips, right under the numbers (ก้อย 1 Dec: in place of the black Log spending button). */}
+        <RiseIn delay={200} style={{ paddingHorizontal: 20, marginTop: 20 }}>
+          <View ref={tourSpot('week')} collapsable={false}>
+            <View style={styles.weekHead}>
+              <Text style={styles.weekLbl}>{t('This week')}</Text>
+              <Squish style={styles.calBtn} accessibilityRole="button" onPress={() => router.push('/calendar' as never)}>
+                <CalendarBlank size={15} color={colors.ink} />
+                <Text style={styles.calText}>{t('Full calendar')}</Text>
+              </Squish>
+            </View>
+            <WeekStrip start={P.start} end={P.end} byDay={spent.byDay} daily={dailyPlan} selected={selectedDay} onSelect={(d) => setDayOpen(d)} now={now} />
+          </View>
         </RiseIn>
-        </View>
+
+        {/* Kip finding slips: only when there's something to set up or something new */}
+        <SlipFinder isPlus={isPlus} />
 
         {/* the pay month, small: spent so far against the plan's line. Tap for the whole chart. */}
         {spendBudget > 0 && (
@@ -827,69 +852,6 @@ export default function Home() {
             </Pressable>
           </RiseIn>
         )}
-
-        {/* Kip: one line on Home; tap to read the whole thing. When Kip notices something, the line becomes a card. */}
-        <RiseIn delay={240} style={{ paddingHorizontal: 20, marginTop: 16 }}>
-          {kipDone ? (
-            <KipDone text={kipDone.text} busy={noticeBusy} onUndo={undoNotice} />
-          ) : overPlan && fit && !((hidden[`overpay:${fit.overPay}`] ?? 0) > now.getTime()) ? (
-            <OverPayCard
-              overPay={fit.overPay}
-              billsOver={fit.billsOver}
-              bills={fit.bills}
-              income={fit.income}
-              onPay={() => router.push('/profile?open=pay' as never)}
-              onPlan={() => router.push('/month')}
-              // Closed: back in a week, or sooner if the gap changes (a new number is a new card).
-              onClose={() => hide(`overpay:${fit.overPay}`, now.getTime() + 7 * 864e5)}
-            />
-          ) : notice ? (
-            <KipNotice
-              notice={notice}
-              index={0}
-              count={allNotices.length}
-              busy={noticeBusy}
-              isPlus={isPlus}
-              onLocked={() => setSheet('talk')}
-              onDo={() => doNotice(notice)}
-              onLater={() =>
-                notice.kind === 'renew'
-                  ? setCancelFor(notice)
-                  : notice.kind === 'plus'
-                    ? (save({ ...month!, plusNote: undefined }), router.push('/subscriptions'))
-                    : notice.kind === 'payday'
-                    ? notice.bank
-                      ? hide(`paydaylater:${pk}`, laterFor(notice, new Date()))
-                      : setBankOpen(true)
-                    : hide(notice.id, laterFor(notice, new Date()))
-              }
-            />
-          ) : paydaySaved ? (
-            <Squish style={styles.payday} onPress={() => router.push('/goals')} accessibilityRole="button">
-              <Kip mood="celebrate" size={56} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.paydayTitle}>{t('Payday. {amount} went to {goal}', { amount: baht(goalPerMonth), goal: short })}</Text>
-                <Text style={styles.paydayText}>
-                  {goalDate ? t('{saved} saved, on track for {date}', { saved: baht(goal?.saved ?? 0), date: monthYear(goalDate) }) : t('{saved} saved so far', { saved: baht(goal?.saved ?? 0) })}
-                </Text>
-              </View>
-            </Squish>
-          ) : (
-            <Glass radius={24}>
-              <Squish style={styles.kipLine} onPress={() => setKipOpen(true)} accessibilityRole="button" accessibilityLabel={t('Kip says: {text}', { text: say })}>
-                <KipStill size={32} />
-                <Text style={styles.kipText} numberOfLines={2 + textStep}>
-                  <Text style={styles.kipName}>Kip </Text>
-                  {say}
-                </Text>
-                <View style={styles.readBtn}>
-                  <Text style={styles.readText}>{t('Read')}</Text>
-                  <CaretRight size={12} color={colors.muted} weight="bold" />
-                </View>
-              </Squish>
-            </Glass>
-          )}
-        </RiseIn>
 
         {/* bills */}
         {bills.length > 0 && (
@@ -979,22 +941,6 @@ export default function Home() {
           </ScrollView>
         </RiseIn>
 
-        <RiseIn delay={200} style={{ paddingHorizontal: 20, marginTop: 24 }}>
-          <View ref={tourSpot('week')} collapsable={false}>
-            <View style={styles.weekHead}>
-              <Text style={styles.weekLbl}>{t('This week')}</Text>
-              <Squish style={styles.calBtn} accessibilityRole="button" onPress={() => router.push('/calendar' as never)}>
-                <CalendarBlank size={15} color={colors.ink} />
-                <Text style={styles.calText}>{t('Full calendar')}</Text>
-              </Squish>
-            </View>
-            <WeekStrip start={P.start} end={P.end} byDay={spent.byDay} daily={dailyPlan} selected={selectedDay} onSelect={(d) => setDayOpen(d)} now={now} />
-          </View>
-        </RiseIn>
-
-        {/* Kip finding slips: only when there's something to set up or something new */}
-        <SlipFinder isPlus={isPlus} />
-
         {/* Plus: only for people who don't have it yet */}
         {!isPlus && (
           <RiseIn delay={420}>
@@ -1079,6 +1025,65 @@ export default function Home() {
         />
       )}
       {dayOpen && <DaySheet day={dayOpen} {...dayOf(dayOpen)} daily={dailyPlan} onClose={() => setDayOpen(null)} />}
+      {/* The bell (ก้อย 1 Dec): Kip's notes, reminders and questions, all in one place, newest first. */}
+      <BellSheet
+        open={bellOpen}
+        onClose={() => setBellOpen(false)}
+        title={t('From Kip')}
+        sub={bellCount ? (bellCount > 1 ? t('{n} things waiting for you', { n: bellCount }) : t('1 thing waiting for you')) : t('Nothing new right now')}>
+        {kipDone && <KipDone text={kipDone.text} busy={noticeBusy} onUndo={undoNotice} />}
+        {overPayShown && fit && (
+          <OverPayCard
+            overPay={fit.overPay}
+            billsOver={fit.billsOver}
+            bills={fit.bills}
+            income={fit.income}
+            onPay={() => (setBellOpen(false), router.push('/profile?open=pay' as never))}
+            onPlan={() => (setBellOpen(false), router.push('/month'))}
+            // Closed: back in a week, or sooner if the gap changes (a new number is a new card).
+            onClose={() => hide(`overpay:${fit.overPay}`, now.getTime() + 7 * 864e5)}
+          />
+        )}
+        {allNotices.map((n) => (
+          <KipNotice
+            key={n.id}
+            notice={n}
+            index={0}
+            count={1}
+            busy={noticeBusy}
+            isPlus={isPlus}
+            onLocked={() => (setBellOpen(false), setSheet('talk'))}
+            onDo={() => doNotice(n)}
+            onLater={() => later(n)}
+          />
+        ))}
+        {paydaySaved && (
+          <Squish style={styles.payday} onPress={() => (setBellOpen(false), router.push('/goals'))} accessibilityRole="button">
+            <Kip mood="celebrate" size={56} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.paydayTitle}>{t('Payday. {amount} went to {goal}', { amount: baht(goalPerMonth), goal: short })}</Text>
+              <Text style={styles.paydayText}>
+                {goalDate ? t('{saved} saved, on track for {date}', { saved: baht(goal?.saved ?? 0), date: monthYear(goalDate) }) : t('{saved} saved so far', { saved: baht(goal?.saved ?? 0) })}
+              </Text>
+            </View>
+          </Squish>
+        )}
+        {/* Kip's line for today: always here, last, so the bell is never empty. */}
+        <Glass radius={24}>
+          <Squish style={styles.kipLine} onPress={() => (setBellOpen(false), setKipOpen(true))} accessibilityRole="button" accessibilityLabel={t('Kip says: {text}', { text: say })}>
+            <KipStill size={32} />
+            <Text style={styles.kipText} numberOfLines={3 + textStep}>
+              <Text style={styles.kipName}>Kip </Text>
+              {say}
+            </Text>
+            <View style={styles.readBtn}>
+              <Text style={styles.readText}>{t('Read')}</Text>
+              <CaretRight size={12} color={colors.muted} weight="bold" />
+            </View>
+          </Squish>
+        </Glass>
+      </BellSheet>
+
       {kipOpen && (
         <KipSheet
           say={say}
@@ -1142,8 +1147,9 @@ export default function Home() {
       )}
 
 
-      {showFab && (
+      {/* The round + is back for good (ก้อย 1 Dec): one way to log, always in reach. */}
         <Squish
+          ref={tourSpot('plus')}
           haptic={false}
           accessibilityRole="button"
           accessibilityLabel={t('Log spending')}
@@ -1154,7 +1160,6 @@ export default function Home() {
           style={[styles.fab, { bottom: 104 + Math.max(insets.bottom, 12) - 12 }]}>
           <Plus size={26} color={colors.paper} weight="bold" />
         </Squish>
-      )}
 
       {/* First-use tour (approved mockup): once, after Home has loaded */}
       <Tour name="home" stops={homeTour} ready={Boolean(month) && !sheet} scrollBy={tourScroll.scrollBy} />
@@ -1201,14 +1206,15 @@ function catShort(key: CatKey) {
 const styles = themed(() =>
   StyleSheet.create({
     top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
-    streak: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40 },
+    streak: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, height: 40 },
+    bell: { width: 40, height: 40, borderRadius: 20, marginLeft: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: glassA(0.6), borderWidth: 1, borderColor: glassA(0.9) },
+    bellBadge: { position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.orange, alignItems: 'center', justifyContent: 'center' },
+    bellNum: { fontFamily: fonts.medium, fontSize: 11, color: colors.onAccent, fontVariant: ['tabular-nums'] },
     streakText: { fontFamily: fonts.regular, fontSize: 14, color: colors.muted },
     quiet: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
     hello: { paddingHorizontal: 20, paddingTop: 20, fontFamily: fonts.regular, fontSize: 30, lineHeight: 36, letterSpacing: -0.9, color: colors.ink },
     l1: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink, marginTop: 4 },
     l2: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, marginTop: 2, fontVariant: ['tabular-nums'] },
-    logBtn: { height: 52, borderRadius: 999, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-    logText: { fontFamily: fonts.semibold, fontSize: 16, color: colors.paper },
     paceVerdict: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink },
     paceRow: { borderRadius: 24, backgroundColor: colors.paper, paddingHorizontal: 20, paddingVertical: 16, boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 10px 30px rgba(0,0,0,0.06)' },
     paceHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
