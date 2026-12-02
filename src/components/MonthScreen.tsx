@@ -468,7 +468,8 @@ export function MonthScreen({
                           <Image source={ICON3D[CAT_ICON3D[s.key]]} style={{ position: 'absolute', left: 8, top: 8, width: 24, height: 24 }} contentFit="contain" />
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
-                          <Text style={styles.rowName} numberOfLines={2}>
+                          {/* Bigger text sizes get a third line, so long names (ของใช้ในบ้านและอื่นๆ) are never cut. */}
+                          <Text style={styles.rowName} numberOfLines={textStep ? 3 : 2}>
                             {c.name}
                           </Text>
                         </View>
@@ -718,7 +719,7 @@ function Row({
         </View>
       ) : null}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={styles.rowName} numberOfLines={1}>
+        <Text style={styles.rowName} numberOfLines={2}>
           {title}
         </Text>
         <Text style={styles.sub}>{sub}</Text>
