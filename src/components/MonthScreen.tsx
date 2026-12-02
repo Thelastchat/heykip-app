@@ -190,15 +190,26 @@ export function MonthScreen({
       <GlowBackground />
       {/* room at the bottom for the footer (Tell Kip, Looks good, the tab bar), so the last lines aren't hidden under it */}
       <ScrollView {...tourScroll.props} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, 16) + (isPlus ? 84 : 0) + (back ? 96 : 110) }} showsVerticalScrollIndicator={false}>
-        <View style={{ paddingHorizontal: 18 }}>
+        <View style={{ paddingHorizontal: 20 }}>
           {back && <ScreenHeader back />}
-          {/* ก้อย 2 Dec: a big title on the left, change pay as the round button on the right. */}
+          {/* ก้อย 2 Dec, same type as Home: the title like Home's hello (the pay dates in grey under it, like Home's
+              "days to payday"), then the pay as the big number, like Home's number for today. */}
           <View style={styles.bigHead}>
-            <Text style={styles.bigTitle}>{t('Your pay plan')}</Text>
+            <Text style={styles.bigTitle}>
+              {t('Your pay plan')}
+              {'\n'}
+              <Text style={{ color: colors.soft }}>{t('{from} – {to}', { from: shortDate(from), to: shortDate(to) })}</Text>
+            </Text>
             <Squish style={styles.roundBtn} onPress={() => router.push('/profile?open=pay' as never)} accessibilityRole="button" accessibilityLabel={t('Change pay')}>
               <PencilSimple size={20} color={colors.ink} />
             </Squish>
           </View>
+          <Pressable onPress={() => router.push('/profile?open=pay' as never)} accessibilityRole="button" accessibilityLabel={t('Your pay {amount}. Change it', { amount: baht(month.income) })} style={styles.payBig}>
+            <Text style={styles.payNum} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+              {baht(month.income)}
+            </Text>
+            <Text style={styles.payLbl}>{t('Pay')}</Text>
+          </Pressable>
         </View>
 
         <View ref={tourSpot('planFlow')} collapsable={false}>
@@ -206,9 +217,6 @@ export function MonthScreen({
             {/* ก้อย 2 Dec, bento: one wide card with the whole pay as bars (each part of the plan, tap one to read it),
                 then the three parts as cards: saved first and bills on the left, spending money tall on the right. */}
             <PaySplit
-              pay={month.income}
-              from={from}
-              to={to}
               parts={[
                 { label: t('Saved first'), v: saving, color: colors.limeDeep, ink: colors.onAccent },
                 { label: t('Bills to pay'), v: bills, color: colors.ink, ink: colors.paper },
@@ -794,23 +802,11 @@ const PEACH_SOFT = '#FCDCB3';
 /** The whole pay as one bar, cut into the three parts of the plan (ก้อย 2 Dec: one picture you get at a glance).
  *  Each part is as wide as its share, with the share written inside when it fits; the cards below name each part,
  *  in the same order and colours. */
-function PaySplit({ pay, from, to, parts }: { pay: number; from: Date; to: Date; parts: { label: string; v: number; color: string; ink: string }[] }) {
+function PaySplit({ parts }: { parts: { label: string; v: number; color: string; ink: string }[] }) {
   const total = Math.max(1, parts.reduce((a, p) => a + Math.max(0, p.v), 0));
   const shown = parts.filter((p) => p.v > 0);
   return (
-    <Glass radius={28} style={{ alignSelf: 'stretch' }} innerStyle={styles.payCard}>
-      <View style={styles.payHead}>
-        <View style={{ flexShrink: 1 }}>
-          <View style={styles.partHead}>
-            <Image source={ICON3D.income} style={{ width: 24, height: 24 }} contentFit="contain" />
-            <Text style={styles.partLabel}>{t('Pay')}</Text>
-          </View>
-          <Text style={styles.partSub}>{t('{from} – {to}', { from: shortDate(from), to: shortDate(to) })}</Text>
-        </View>
-        <Text style={styles.payAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-          {baht(pay)}
-        </Text>
-      </View>
+    <Glass radius={24} style={{ alignSelf: 'stretch' }} innerStyle={styles.payCard}>
       <Text style={styles.splitTitle}>{t('Where your pay goes')}</Text>
       <View style={styles.payBar}>
         {shown.map((p) => {
@@ -1355,17 +1351,19 @@ const styles = themed(() =>
     note: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted, paddingHorizontal: 22, marginTop: 10 },
     tight: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 18, marginTop: 12, padding: 12, borderRadius: 18, backgroundColor: glassA(0.42), borderWidth: 1, borderColor: whiteA(0.6) },
     tightText: { flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.ink },
-    sectionTitle: { fontFamily: fonts.medium, fontSize: 17, color: colors.ink },
+    sectionTitle: { fontFamily: fonts.medium, fontSize: 19, letterSpacing: -0.3, color: colors.ink },
     sectionRight: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
     why: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, paddingLeft: 52, paddingRight: 22, marginBottom: 12 },
-    hero: { alignItems: 'center', gap: 10, paddingHorizontal: 18, paddingTop: 16 },
-    bigHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, marginTop: 8 },
-    bigTitle: { flex: 1, fontFamily: fonts.medium, fontSize: 40, lineHeight: 46, letterSpacing: -1.2, color: colors.ink },
-    roundBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: glassA(0.7), borderWidth: StyleSheet.hairlineWidth, borderColor: inkA(0.08) },
-    payCard: { padding: 20, gap: 16 },
-    payHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
-    payAmount: { maxWidth: '62%', fontFamily: fonts.medium, fontSize: 32, letterSpacing: -1, color: colors.ink, fontVariant: ['tabular-nums'] },
-    splitTitle: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink, marginTop: 4 },
+    hero: { alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 20 },
+    // Same sizes as Home: title = Home's hello (30), the pay = Home's big number (60), its label = Home's labels (15).
+    bigHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, paddingTop: 20 },
+    bigTitle: { flex: 1, fontFamily: fonts.regular, fontSize: 30, lineHeight: 36, letterSpacing: -0.9, color: colors.ink },
+    payBig: { paddingTop: 20, alignSelf: 'flex-start', maxWidth: '100%' },
+    payNum: { fontFamily: fonts.medium, fontSize: 60, letterSpacing: -3, lineHeight: 70, marginTop: -8, color: colors.ink, fontVariant: ['tabular-nums'] },
+    payLbl: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink, marginTop: 4 },
+    roundBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: glassA(0.7), borderWidth: StyleSheet.hairlineWidth, borderColor: inkA(0.08) },
+    payCard: { padding: 20, gap: 12 },
+    splitTitle: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
     // The pay bar: tall and round like the reference; small parts keep a sliver you can see (minWidth).
     payBar: { flexDirection: 'row', gap: 4, height: 72 },
     splitPart: { flexBasis: 0, minWidth: 12, borderRadius: 18, justifyContent: 'flex-end', padding: 10 },
@@ -1381,8 +1379,8 @@ const styles = themed(() =>
     bento: { flexDirection: 'row', alignSelf: 'stretch', gap: 10 },
     part: { padding: 16, gap: 4 },
     partHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    partLabel: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 14, color: colors.muted },
-    partAmount: { fontFamily: fonts.medium, fontSize: 26, letterSpacing: -0.8, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 4 },
+    partLabel: { flexShrink: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
+    partAmount: { fontFamily: fonts.medium, fontSize: 24, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 4 },
     partSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] },
     ticks: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 48 },
     tick: { width: 2, height: 32, borderRadius: 1, backgroundColor: inkA(0.14) },
@@ -1440,7 +1438,7 @@ const styles = themed(() =>
     groupLabel: { flex: 1, fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
     groupSum: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] },
     nDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-    cardWrap: { paddingHorizontal: 18 },
+    cardWrap: { paddingHorizontal: 20 },
     card: { paddingVertical: 4, paddingHorizontal: 16 },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
     divider: { borderTopWidth: 1, borderTopColor: inkA(0.06) },
