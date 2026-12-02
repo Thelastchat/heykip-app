@@ -1028,7 +1028,10 @@ module.exports = async function homeTests(browser) {
   // ---------- Payday recap ----------
   // The new pay month started 2 days ago; last month logged on most days, food well over, shopping barely used.
   const recapSeed = (plan) => {
-    const pd = dayAgo(2);
+    // Payday 2 days ago, or 1, or today: the first that's a real day of the month (paydays go up to the 28th, so on
+    // 1–2 Dec "two days ago" is 30 Nov, which dayAgo turns into the 28th, and payday drifts out of the recap's days).
+    const back = [2, 1, 0].find((k) => new Date(Date.now() - k * 86_400_000).getDate() <= 28) ?? 0;
+    const pd = dayAgo(back);
     const first = person({ payday: pd, plan });
     const food = first.budget.spend.find((x) => x.key === 'food').amount;
     const spends = [];
