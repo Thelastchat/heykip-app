@@ -734,7 +734,7 @@ export default function Home() {
               accessibilityLabel={t('{amount} over this month — see what it changes', { amount: baht(overMonth) })}>
               <CountUp value={overMonth} format={BigOver} style={[styles.n1, { color: colors.orangeText }]} fit />
               <View style={styles.overLbl}>
-                <Text style={styles.l1}>{t('Left this cycle')}</Text>
+                <Text style={[styles.l1, styles.l1Row]}>{t('Left this cycle')}</Text>
                 <View style={styles.overPill}>
                   <Text style={styles.overPillText}>{t('Over budget')}</Text>
                   <CaretRight size={10} color={colors.orangeText} weight="bold" />
@@ -764,7 +764,7 @@ export default function Home() {
               />
               {showOverToday ? (
                 <View style={styles.overLbl}>
-                  <Text style={styles.l1}>{t('Left to spend today')}</Text>
+                  <Text style={[styles.l1, styles.l1Row]}>{t('Left to spend today')}</Text>
                   <View style={styles.overPill}>
                     <Text style={styles.overPillText}>{t('Over budget')}</Text>
                     <CaretRight size={10} color={colors.orangeText} weight="bold" />
@@ -777,7 +777,9 @@ export default function Home() {
                     <CaretRight size={10} color={colors.muted} weight="bold" />
                   </View>
                 ) : (
-                  <Text style={styles.l1}>{t('Spent {day} {date}', { day: dayShort(sel.getDay()), date: sel.getDate() })}</Text>
+                  <View style={styles.lblRow}>
+                    <Text style={[styles.l1, styles.l1Row]}>{t('Spent {day} {date}', { day: dayShort(sel.getDay()), date: sel.getDate() })}</Text>
+                  </View>
                 )
               )}
               {isTodaySelected && <Text style={styles.l2}>{t('{spent} spent of {total}', { spent: baht(spent.today), total: baht(dailyToday) })}</Text>}
@@ -785,22 +787,26 @@ export default function Home() {
           )}
           {monthOver && isTodaySelected ? (
             <Pressable
-              style={{ alignItems: stacked ? 'flex-start' : 'flex-end', flexShrink: 4 }}
+              style={stacked ? { alignItems: 'flex-start' } : styles.side}
               onPress={() => router.push('/history')}
               accessibilityRole="button"
               accessibilityLabel={t('{amount} spent today — see history', { amount: baht(spent.today) })}>
-              <CountUp value={spent.today} format={Small} style={styles.n2} fit />
-              <Text style={[styles.l1, !stacked && styles.right]}>{t('Spent today')}</Text>
+              <CountUp value={spent.today} format={Small} style={[styles.n2, !stacked && styles.n2Side]} fit />
+              <View style={[styles.lblRow, !stacked && { justifyContent: 'flex-end' }]}>
+                <Text style={[styles.l1, styles.l1Row, !stacked && styles.right]}>{t('Spent today')}</Text>
+              </View>
               <Text style={[styles.l2, !stacked && styles.right]}>{t('Payday resets it')}</Text>
             </Pressable>
           ) : (
             <Pressable
-              style={{ alignItems: stacked ? 'flex-start' : 'flex-end', flexShrink: 4 }}
+              style={stacked ? { alignItems: 'flex-start' } : styles.side}
               onPress={() => router.push('/history')}
               accessibilityRole="button"
               accessibilityLabel={t('{amount} left this cycle — see history', { amount: baht(leftMonth) })}>
-              <CountUp value={leftMonth} format={Small} style={styles.n2} fit />
-              <Text style={[styles.l1, !stacked && styles.right]}>{t('Left this cycle')}</Text>
+              <CountUp value={leftMonth} format={Small} style={[styles.n2, !stacked && styles.n2Side]} fit />
+              <View style={[styles.lblRow, !stacked && { justifyContent: 'flex-end' }]}>
+                <Text style={[styles.l1, styles.l1Row, !stacked && styles.right]}>{t('Left this cycle')}</Text>
+              </View>
               <Text style={[styles.l2, !stacked && styles.right]}>{overPlan ? t('of {amount} planned', { amount: baht(spendBudget) }) : t('of {amount}', { amount: baht(spendBudget) })}</Text>
               {extraIn > 0 && <Text style={styles.extraIn}>{t('incl. +{amount} extra', { amount: baht(extraIn) })}</Text>}
             </Pressable>
@@ -1243,17 +1249,24 @@ const styles = themed(() =>
     kipText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.ink },
     readBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 4 },
     readText: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted },
-    nums: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, paddingHorizontal: 20, paddingTop: 20 },
+    nums: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24, paddingHorizontal: 20, paddingTop: 20 },
     numsStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 14 },
     n1: { fontFamily: fonts.medium, fontSize: 60, letterSpacing: -3, lineHeight: 70, marginTop: -8, color: colors.ink, fontVariant: ['tabular-nums'] },
     n2: { fontFamily: fonts.medium, fontSize: 26, letterSpacing: -0.8, lineHeight: 34, color: colors.ink, fontVariant: ['tabular-nums'] },
     lbl: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, marginTop: 4 },
     /** The big number keeps its width (up to three quarters of the row); the small column beside it wraps first. */
-    lead: { flexShrink: 0, maxWidth: '75%' },
+    // ก้อย 2 Dec: the two sides share the width 3 : 2, so a longer number shrinks inside its own side instead of
+    // crowding the other; the numbers sit on one baseline, the labels on one line, the small lines on one line.
+    lead: { flex: 3, minWidth: 0 },
+    side: { flex: 2, minWidth: 0, alignItems: 'flex-end' },
+    // Lifts the small number so its digits sit on the big number's baseline (measured: 16 px).
+    n2Side: { marginBottom: 16, fontSize: 24, letterSpacing: -0.6 },
+    lblRow: { height: 28, marginTop: 6, flexDirection: 'row', alignItems: 'center' },
+    l1Row: { marginTop: 0 },
     right: { textAlign: 'right' },
-    overLbl: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4 },
-    todayLbl: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 3, marginTop: 6, paddingLeft: 10, paddingRight: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.grey },
-    overPill: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 4, height: 22, paddingHorizontal: 8, borderRadius: 11, backgroundColor: 'rgba(226,129,81,0.16)' },
+    overLbl: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4, minHeight: 28, marginTop: 6 },
+    todayLbl: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 3, height: 28, marginTop: 6, paddingLeft: 10, paddingRight: 8, borderRadius: 14, backgroundColor: colors.grey },
+    overPill: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 22, paddingHorizontal: 8, borderRadius: 11, backgroundColor: 'rgba(226,129,81,0.16)' },
     overPillText: { fontFamily: fonts.medium, fontSize: 12, color: colors.orangeText },
     overText: { color: colors.orangeText, fontFamily: fonts.medium },
     extraIn: { fontFamily: fonts.medium, fontSize: 12, color: colors.lavenderText, marginTop: 2 },
