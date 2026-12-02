@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, LinearGradient as SvgGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, G, LinearGradient as SvgGradient, Rect, Stop } from 'react-native-svg';
 
 import { FormScroll } from '@/components/FormScroll';
 import { KeyboardSafe } from '@/components/KeyboardSafe';
@@ -201,44 +201,51 @@ export function MonthScreen({
         <View ref={tourSpot('planFlow')} collapsable={false}>
           <RiseIn delay={40} style={styles.hero}>
             <Pressable onPress={() => router.push('/profile?open=pay' as never)} accessibilityRole="button" accessibilityLabel={t('Your pay {amount}. Change it', { amount: baht(month.income) })}>
-            <PlanRing
-              size={292}
-              parts={[
+            {/* ก้อย 2 Dec: three rings, one per part, each the true share of the pay (5% stays a short arc you can still
+                see, instead of a dot squeezed between the others). Outer to inner, in the order the money moves. */}
+            <OrbitRings
+              size={300}
+              of={Math.max(month.income, planned)}
+              rings={[
                 { v: saving, color: colors.limeDeep },
                 { v: bills, color: colors.ink },
                 { v: spending, color: colors.orange },
               ]}>
               <Text style={styles.ringLabel}>{t('Pay')}</Text>
-              <Text style={styles.ringAmount} numberOfLines={1} adjustsFontSizeToFit>
+              <Text style={styles.ringAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                 {baht(month.income)}
               </Text>
               <Text style={styles.ringSub}>{t('{from} – {to}', { from: shortDate(from), to: shortDate(to) })}</Text>
               <View style={styles.ringEdit}>
                 <Text style={styles.ringEditText}>{t('Change pay')}</Text>
               </View>
-            </PlanRing>
+            </OrbitRings>
             </Pressable>
-            <View style={styles.legendRow}>
+            {/* The key to the rings: one row per ring, same order, amounts in one right-aligned column. */}
+            <Glass radius={24} style={{ alignSelf: 'stretch' }}>
               {[
                 { label: t('Saved first'), v: saving, color: colors.limeDeep, to: 'saving' as const },
                 { label: t('Bills to pay'), v: bills, color: colors.ink, to: 'bills' as const },
                 { label: t('Spending money'), v: spending, color: colors.orange, to: 'spend' as const },
-              ].map((x) => (
-                <Pressable key={x.label} style={{ flex: 1 }} onPress={() => jump(x.to)} accessibilityRole="button" accessibilityLabel={`${x.label} ${baht(x.v)}`}>
-                <Glass radius={20} innerStyle={styles.tile}>
-                  <View style={[styles.tileBar, { backgroundColor: x.color }]} />
-                  <Text style={styles.legendLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+              ].map((x, i) => (
+                <Pressable
+                  key={x.label}
+                  style={[styles.keyRow, i > 0 && styles.keyRowLine]}
+                  onPress={() => jump(x.to)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${x.label} ${baht(x.v)}`}>
+                  <View style={[styles.keyRing, { borderColor: x.color }]} />
+                  <Text style={styles.keyLabel} numberOfLines={1}>
                     {x.label}
                   </Text>
-                  <Text style={styles.legendAmount}>{baht(x.v)}</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Text style={styles.legendPct}>{planned > 0 ? `${Math.round((x.v / planned) * 100)}%` : ' '}</Text>
-                    <CaretRight size={12} color={colors.faint} weight="bold" />
-                  </View>
-                </Glass>
+                  <Text style={styles.keyPct}>{planned > 0 ? `${Math.round((x.v / planned) * 100)}%` : ''}</Text>
+                  <Text style={styles.keyAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                    {baht(x.v)}
+                  </Text>
+                  <CaretRight size={12} color={colors.faint} weight="bold" />
                 </Pressable>
               ))}
-            </View>
+            </Glass>
           </RiseIn>
           {/* Pay that can't carry the plan, said plainly and kindly (never red): more than the pay, or only the basics. */}
           {/* The plan against the pay, in one line (approved 1 Dec). */}
@@ -265,7 +272,7 @@ export function MonthScreen({
             </View>
           ) : (
             <View style={styles.fits}>
-              <Check size={12} color={colors.onAccent} weight="bold" />
+              <Check size={12} color={colors.ink} weight="bold" />
               <Text style={styles.fitsText}>{t('Your plan fits your pay')}</Text>
             </View>
           )}
@@ -798,40 +805,49 @@ const PEACH_SOFT = '#FCDCB3';
 
 /** The pay as a ring in parts (approved 30 Nov; bigger and without the ruler ticks, 1 Dec): rounded segments with a gap
  * between them, and a frosted centre. */
-function PlanRing({ size, parts, children }: { size: number; parts: { v: number; color: string }[]; children: ReactNode }) {
-  const stroke = size > 260 ? 30 : size > 220 ? 26 : size > 160 ? 22 : 16;
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const total = parts.reduce((a, p) => a + Math.max(0, p.v), 0) || 1;
-  const shown = parts.filter((p) => p.v > 0).length;
-  // Round caps reach stroke/2 past each end: shorten each segment by a cap and leave a gap between.
-  const gap = shown > 1 ? 10 : 0;
-  // The frosted centre fills the inside of the ring, a little gap from it.
-  const centre = (r - stroke / 2 - 10) * 2;
-  let at = 0;
+/** The pay plan's rings: one thin ring per part, outer to inner, each drawn to its true share of the pay, on a faint
+ *  track. The frosted centre holds the pay. */
+function OrbitRings({ size, of, rings, children }: { size: number; of: number; rings: { v: number; color: string }[]; children: ReactNode }) {
+  const stroke = 14;
+  const gap = 8;
+  const inner = size / 2 - stroke / 2 - (rings.length - 1) * (stroke + gap);
+  const centre = (inner - stroke / 2 - 8) * 2;
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={inkA(0.05)} strokeWidth={stroke} fill="none" />
-        {parts.map((p, i) => {
-          const len = (Math.max(0, p.v) / total) * c;
-          const draw = shown > 1 ? Math.max(0.1, len - gap - stroke) : len;
-          const seg = (
-            <Circle
-              key={i}
-              cx={size / 2}
-              cy={size / 2}
-              r={r}
-              stroke={p.color}
-              strokeWidth={stroke}
-              strokeLinecap={shown > 1 ? 'round' : 'butt'}
-              fill="none"
-              strokeDasharray={`${draw} ${c}`}
-              strokeDashoffset={-(at + (shown > 1 ? stroke / 2 + gap / 2 : 0))}
-            />
+        {rings.map((ring, i) => {
+          const r = size / 2 - stroke / 2 - i * (stroke + gap);
+          const c = 2 * Math.PI * r;
+          const share = Math.min(1, Math.max(0, ring.v) / (of || 1));
+          // Round caps add half a stroke at each end, so the drawn dash is a stroke shorter: the arc you see is the share.
+          const dash = share >= 1 ? c : Math.max(0.01, share * c - stroke);
+          return (
+            <G key={i}>
+              <Circle cx={size / 2} cy={size / 2} r={r} stroke={inkA(0.06)} strokeWidth={stroke} fill="none" />
+              {share > 0 && (
+                <Circle
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={r}
+                  stroke={ring.color}
+                  strokeWidth={stroke}
+                  strokeLinecap={share >= 1 ? 'butt' : 'round'}
+                  fill="none"
+                  strokeDasharray={`${dash} ${c}`}
+                  strokeDashoffset={share >= 1 ? 0 : -stroke / 2}
+                />
+              )}
+              {/* A small light dot where each part ends, like a marker on a dial: the one moving detail of the plan. */}
+              {share > 0.02 && share < 1 && (
+                <Circle
+                  cx={size / 2 + r * Math.cos(2 * Math.PI * share - stroke / 2 / r)}
+                  cy={size / 2 + r * Math.sin(2 * Math.PI * share - stroke / 2 / r)}
+                  r={3}
+                  fill={colors.paper}
+                />
+              )}
+            </G>
           );
-          at += len;
-          return p.v > 0 ? seg : null;
         })}
       </Svg>
       <View style={[styles.ringCentre, { width: centre, height: centre, borderRadius: centre / 2 }]}>{children}</View>
@@ -1339,11 +1355,9 @@ const styles = themed(() =>
     ringLabel: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
     ringEdit: { marginTop: 8, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: inkA(0.06) },
     ringEditText: { fontFamily: fonts.medium, fontSize: 12, color: colors.ink },
-    ringAmount: { fontFamily: fonts.medium, fontSize: 44, letterSpacing: -1.6, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 2 },
+    ringAmount: { maxWidth: '86%', fontFamily: fonts.medium, fontSize: 34, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 2 },
     ringSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, marginTop: 4 },
-    legendRow: { flexDirection: 'row', alignSelf: 'stretch', gap: 8 },
     tile: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 12, gap: 4 },
-    tileBar: { width: 24, height: 4, borderRadius: 2, marginBottom: 4 },
     actions: { flexDirection: 'row', alignSelf: 'stretch', gap: 8, marginTop: -4 },
     actionCol: { flex: 1, alignItems: 'center', gap: 8 },
     action: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
@@ -1354,8 +1368,14 @@ const styles = themed(() =>
     legendLabel: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
     legendAmount: { fontFamily: fonts.medium, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] },
     legendPct: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
-    fits: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 6, marginTop: 16, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.sage },
-    fitsText: { fontFamily: fonts.medium, fontSize: 13, color: colors.onAccent },
+    fits: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 6, marginTop: 12, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: glassA(0.6), borderWidth: StyleSheet.hairlineWidth, borderColor: inkA(0.08) },
+    fitsText: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink },
+    keyRow: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 56, paddingHorizontal: 16 },
+    keyRowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: inkA(0.08) },
+    keyRing: { width: 14, height: 14, borderRadius: 7, borderWidth: 4 },
+    keyLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.ink },
+    keyPct: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] },
+    keyAmount: { minWidth: 72, maxWidth: 132, textAlign: 'right', fontFamily: fonts.medium, fontSize: 16, color: colors.ink, fontVariant: ['tabular-nums'] },
     pot: { flex: 1, borderRadius: 24, padding: 16, gap: 4, overflow: 'hidden' },
     // The black card in both looks (like Plus). In dark mode a thin light edge keeps it from sinking into the page.
     potDark: { backgroundColor: colors.solid, borderWidth: 1, borderColor: 'rgba(255,255,255,0.10)' },
