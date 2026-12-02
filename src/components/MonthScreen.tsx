@@ -21,6 +21,7 @@ import { GlowBackground } from '@/components/glow/GlowBackground';
 import { RiseIn, Ring, Squish } from '@/components/glow/motion';
 import { BillGlyph, billTint } from '@/components/home/BillStack';
 import { BILL_TYPES, dueLabel, editBill, guessType, monthsToDue, nextDue, typeName, typeOf, variesOf, yearlySetAside } from '@/lib/everymonth';
+import { TopFade } from '@/components/TopFade';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Button } from '@/components/ui';
 import {
@@ -469,7 +470,7 @@ export function MonthScreen({
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
                           {/* Bigger text sizes get a third line, so long names (ของใช้ในบ้านและอื่นๆ) are never cut. */}
-                          <Text style={styles.rowName} numberOfLines={textStep ? 3 : 2}>
+                          <Text style={styles.rowName} numberOfLines={textStep > 0 ? 3 : 2}>
                             {c.name}
                           </Text>
                         </View>
@@ -542,9 +543,7 @@ export function MonthScreen({
       </ScrollView>
 
       {/* Under the clock: the page fades out as it scrolls up, so titles never sit on top of the time (ก้อย 1 Dec). */}
-      <View pointerEvents="none" style={[styles.topFade, { height: insets.top + 20 }]}>
-        <TopFade />
-      </View>
+      <TopFade />
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + (back ? 8 : 84) }]}>
         <FooterFade />
         {isPlus && <MonthTellKip month={month} save={save} />}
@@ -760,22 +759,6 @@ function Section({ n, title, right, spot, below, why }: { n: number; title: stri
       </View>
       {why ? <Text style={styles.why}>{why}</Text> : null}
     </View>
-  );
-}
-
-/** Behind the clock: solid page colour at the very top, see-through below it. */
-function TopFade() {
-  return (
-    <Svg style={StyleSheet.absoluteFill} pointerEvents="none" preserveAspectRatio="none" viewBox="0 0 10 10">
-      <Defs>
-        <SvgGradient id="topFade" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={colors.bg} stopOpacity={0.94} />
-          <Stop offset="0.6" stopColor={colors.bg} stopOpacity={0.7} />
-          <Stop offset="1" stopColor={colors.bg} stopOpacity={0} />
-        </SvgGradient>
-      </Defs>
-      <Rect x="0" y="0" width="10" height="10" fill="url(#topFade)" />
-    </Svg>
   );
 }
 
@@ -1352,19 +1335,19 @@ const styles = themed(() =>
     note: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted, paddingHorizontal: 22, marginTop: 10 },
     tight: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 18, marginTop: 12, padding: 12, borderRadius: 18, backgroundColor: glassA(0.42), borderWidth: 1, borderColor: whiteA(0.6) },
     tightText: { flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.ink },
-    sectionTitle: { fontFamily: fonts.medium, fontSize: 19, letterSpacing: -0.3, color: colors.ink },
+    sectionTitle: { fontFamily: fonts.medium, fontSize: 17, letterSpacing: -0.2, color: colors.ink },
     sectionRight: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
     why: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, paddingLeft: 52, paddingRight: 22, marginBottom: 12 },
     hero: { alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 20 },
     // Same sizes as Home: title = Home's hello (30), the pay = Home's big number (60), its label = Home's labels (15).
     bigHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, paddingTop: 20 },
-    bigTitle: { flex: 1, fontFamily: fonts.regular, fontSize: 30, lineHeight: 36, letterSpacing: -0.9, color: colors.ink },
+    bigTitle: { flex: 1, fontFamily: fonts.regular, fontSize: 26, lineHeight: 32, letterSpacing: -0.6, color: colors.ink },
     payBig: { paddingTop: 20, alignSelf: 'flex-start', maxWidth: '100%' },
     payNum: { fontFamily: fonts.medium, fontSize: 60, letterSpacing: -3, lineHeight: 70, marginTop: -8, color: colors.ink, fontVariant: ['tabular-nums'] },
-    payLbl: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink, marginTop: 4 },
+    payLbl: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink, marginTop: 4 },
     roundBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: glassA(0.7), borderWidth: StyleSheet.hairlineWidth, borderColor: inkA(0.08) },
     payCard: { padding: 20, gap: 12 },
-    splitTitle: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
+    splitTitle: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
     // The pay bar: tall and round like the reference; small parts keep a sliver you can see (minWidth).
     payBar: { flexDirection: 'row', gap: 4, height: 72 },
     splitPart: { flexBasis: 0, minWidth: 12, borderRadius: 18, justifyContent: 'flex-end', padding: 10 },
@@ -1380,8 +1363,8 @@ const styles = themed(() =>
     bento: { flexDirection: 'row', alignSelf: 'stretch', gap: 10 },
     part: { padding: 16, gap: 4 },
     partHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    partLabel: { flexShrink: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
-    partAmount: { fontFamily: fonts.medium, fontSize: 24, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 4 },
+    partLabel: { flexShrink: 1, fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
+    partAmount: { fontFamily: fonts.medium, fontSize: 20, letterSpacing: -0.5, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 4 },
     partSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] },
     ticks: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 48 },
     tick: { width: 2, height: 32, borderRadius: 1, backgroundColor: inkA(0.14) },
@@ -1451,7 +1434,6 @@ const styles = themed(() =>
     addRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, borderTopWidth: 1, borderTopColor: inkA(0.06) },
     addDot: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
     leftovers: { padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
-    topFade: { position: 'absolute', left: 0, right: 0, top: 0, overflow: 'hidden' },
     footer: {
       position: 'absolute',
       left: 0,

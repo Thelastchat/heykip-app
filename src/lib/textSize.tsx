@@ -26,7 +26,7 @@ function override(): TextStep | null {
   if (Platform.OS !== 'web') return null;
   try {
     const v = Number(globalThis.localStorage?.getItem('heykip.textStep'));
-    return v === 1 || v === 2 ? v : null;
+    return v === -1 || v === 1 || v === 2 ? v : null;
   } catch {
     return null;
   }

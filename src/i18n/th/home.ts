@@ -22,7 +22,7 @@ const th: Record<string, string> = {
   '{amount} under plan so far. {goal} stays on track for {date}': 'ใช้น้อยกว่าแผน {amount} แล้ว {goal} ถึงเป้าทัน {date}',
   '{amount} under plan so far. {goal} stays on track': 'ใช้น้อยกว่าแผน {amount} แล้ว {goal} ไปได้ตามแผน',
   'days logged': 'วันติดกัน',
-  'Log today to start a streak': 'เริ่มจดรายจ่ายวันนี้',
+  'Start a streak today': 'เริ่มจดรายจ่ายวันนี้',
   'Profile and settings': 'โปรไฟล์และการตั้งค่า',
   'Hello, there': 'สวัสดีจ้า',
   'Hello, {name}': 'สวัสดี {name}',
@@ -582,6 +582,8 @@ const th: Record<string, string> = {
   'Find subscriptions you forgot': 'ให้ Kip หาค่าสมาชิกที่ยังไม่ได้ใส่',
   'Your pay {amount}. Change it': 'เงินเดือน {amount} แตะเพื่อแก้',
   '{n} you can cancel · {year} a year': '{n} รายการที่ยกเลิกได้ · ปีละ {year}',
+  // Home hero (ก้อย 2 Dec)
+  'Spent this cycle': 'ใช้ไปรอบนี้',
   // Pay plan bento (ก้อย 2 Dec)
   'Where your pay goes': 'เงินเดือนไปไหนบ้าง',
   'Day {n} of {total}': 'วันที่ {n} จาก {total}',

@@ -12,6 +12,7 @@ import { plusPitch } from '@/components/plusPitch';
 import { PutMoneySheet, type MoneyFrom } from '@/components/goals/PutMoneySheet';
 import { Glass } from '@/components/glow/Glass';
 import { GlowBackground } from '@/components/glow/GlowBackground';
+import { TopFade } from '@/components/TopFade';
 import { CountUp, Float, RiseIn, Ring, Squish } from '@/components/glow/motion';
 import { useAuth } from '@/lib/auth';
 import { savingTotal } from '@/lib/budget';
@@ -381,6 +382,7 @@ export default function Goals() {
           </View>
         </RiseIn>
       </ScrollView>
+      <TopFade />
 
       {toast && (
         <View style={[styles.toast, { bottom: 110 + Math.max(insets.bottom, 12) }]} pointerEvents="none">
@@ -640,7 +642,7 @@ function Section({ title, right }: { title: string; right?: string }) {
 const styles = themed(() =>
   StyleSheet.create({
     head: { paddingHorizontal: 20, paddingTop: 64 }, // lines up with "Today's money" on Home
-    h1: { fontFamily: fonts.regular, fontSize: 34, lineHeight: 40, letterSpacing: -1.1, color: colors.ink },
+    h1: { fontFamily: fonts.regular, fontSize: 26, lineHeight: 32, letterSpacing: -0.6, color: colors.ink },
     totals: { flexDirection: 'row', alignItems: 'flex-end', gap: 16, paddingHorizontal: 20, paddingTop: 20 },
     n1: { fontFamily: fonts.medium, fontSize: 46, letterSpacing: -2, lineHeight: 58, marginTop: -8, color: colors.ink, fontVariant: ['tabular-nums'] },
     n2: { fontFamily: fonts.regular, fontSize: 30, letterSpacing: -1, lineHeight: 38, marginTop: -4, color: colors.soft, fontVariant: ['tabular-nums'] },
@@ -683,7 +685,7 @@ const styles = themed(() =>
     btn: { height: 48, borderRadius: 24, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
     btnText: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
     sec: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 20, paddingTop: 32, paddingBottom: 12 },
-    secTitle: { fontFamily: fonts.medium, fontSize: 19, letterSpacing: -0.3, color: colors.ink },
+    secTitle: { fontFamily: fonts.medium, fontSize: 17, letterSpacing: -0.2, color: colors.ink },
     bankCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 24, backgroundColor: colors.paper, boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 10px 30px rgba(0,0,0,0.06)' },
     pot: { paddingVertical: 16, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
     potName: { fontFamily: fonts.medium, fontSize: 16, color: colors.ink },

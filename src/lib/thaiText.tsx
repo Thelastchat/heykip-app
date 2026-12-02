@@ -92,6 +92,22 @@ function geistNumbers(children: ReactNode, geist: string): ReactNode {
 }
 
 // React 19: `ref` arrives as an ordinary prop and is passed straight through.
+/** An amount on its own ("฿215,120", "−฿540", "24%"): one word of digits, so it must never break across lines. */
+const AMOUNT = /^[+\-−]?฿?\s?\d[\d,]*(\.\d+)?%?$/;
+function plainText(node: ReactNode): string | null {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) {
+    let out = '';
+    for (const n of node) {
+      const s = plainText(n);
+      if (s === null) return null;
+      out += s;
+    }
+    return out;
+  }
+  return node == null || node === false ? '' : null;
+}
+
 export function Text(props: ComponentProps<typeof RNText>) {
   const parent = useContext(Inherited);
   const accent = useContext(OnAccent);
@@ -112,11 +128,15 @@ export function Text(props: ComponentProps<typeof RNText>) {
   const base = (thai && shown !== own) || accentColor || room ? [props.style, thai && shown !== own ? { fontFamily: shown } : null, room, accentColor ? { color: accentColor } : null] : props.style;
   // iPhone's Text Size, through HeyKip's three steps (textSize.tsx) instead of iOS growing everything alike.
   // A Text that says allowFontScaling={false} keeps its design size (bar titles, which have only the room they have).
-  const grow = step && props.allowFontScaling !== false ? grownStyle(StyleSheet.flatten(base) as TextStyle, step, parent.size !== undefined || parent.family !== undefined) : null;
+  const grow = step !== 0 && props.allowFontScaling !== false ? grownStyle(StyleSheet.flatten(base) as TextStyle, step, parent.size !== undefined || parent.family !== undefined) : null;
   const style = grow ? [base, grow] : base;
+  // ก้อย 2 Dec: an amount never wraps ("฿215,12 / 0"). If it doesn't fit its space it shrinks to fit, on every screen,
+  // without each screen having to remember. (Only a Text that is just the amount, and only when no line count is set.)
+  const text = props.numberOfLines === undefined ? plainText(props.children) : null;
+  const amount = text !== null && AMOUNT.test(text.trim()) ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.5 } : null;
   return (
     <Inherited.Provider value={{ family, size }}>
-      <RNText {...props} allowFontScaling={false} style={style}>
+      <RNText {...amount} {...props} allowFontScaling={false} style={style}>
         {thai && !hand && (family ?? fonts.regular) in TO_THAI ? geistNumbers(props.children, family ?? fonts.regular) : props.children}
       </RNText>
     </Inherited.Provider>
@@ -128,6 +148,6 @@ export function TextInput(props: ComponentProps<typeof RNTextInput>) {
   const thai = THAI.test(props.value ?? props.defaultValue ?? '') || (!props.value && THAI.test(props.placeholder ?? ''));
   const flat = StyleSheet.flatten(props.style) as TextStyle | undefined;
   const base = thai ? [props.style, { fontFamily: thaiFor(flat?.fontFamily) }, handSize(flat)] : props.style;
-  const grow = step ? grownStyle(StyleSheet.flatten(base) as TextStyle, step, false) : null;
+  const grow = step !== 0 ? grownStyle(StyleSheet.flatten(base) as TextStyle, step, false) : null;
   return <RNTextInput {...props} allowFontScaling={false} style={grow ? [base, grow] : base} />;
 }

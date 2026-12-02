@@ -1218,7 +1218,9 @@ for (let n = 0; n < 2000; n++) {
 
 // ---------- iPhone Text Size steps ----------
 {
-  for (const f of [0.82, 0.88, 0.95, 1, 1.05]) check('Text Size: middle and smaller are Default', stepFor(f) === 0, () => f);
+  for (const f of [0.82, 0.88, 0.94]) check('Text Size: the three smaller notches are Small', stepFor(f) === -1, () => f);
+  for (const f of [1, 1.05]) check('Text Size: the middle notch is Default', stepFor(f) === 0, () => f);
+  for (const [from, to] of [[13, 12], [15, 13.5], [26, 23.5], [60, 57], [11, 11]] as const) check('Text Size Small: a notch smaller, the big number a little less, never under 12', grown(from, -1) === to, () => [from, grown(from, -1)]);
   for (const f of [1.12, 1.24]) check('Text Size: one or two notches bigger is Large', stepFor(f) === 1, () => f);
   for (const f of [1.35, 1.64, 1.95, 2.35, 2.76, 3.12]) check('Text Size: three notches and the Accessibility sizes stop at Larger', stepFor(f) === 2, () => f);
   for (let size = 8; size <= 80; size += 0.5) {
