@@ -233,7 +233,7 @@ export function MonthScreen({
                 <Glass radius={24} style={{ flex: 1 }} innerStyle={[styles.part, { flex: 1 }]}>
                   <View style={styles.partHead}>
                     <View style={[styles.keyRing, { borderColor: colors.orange }]} />
-                    <Text style={styles.partLabel} numberOfLines={1}>{t('Spending money')}</Text>
+                    <Text style={styles.partLabel} numberOfLines={2}>{t('Spending money')}</Text>
                   </View>
                   <Text style={styles.partAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{baht(spending)}</Text>
                   <Text style={styles.partSub}>{t('{amount}/day', { amount: baht(dailyOf(month)) })}</Text>
@@ -813,7 +813,7 @@ function PartCard({ label, v, planned, color, onPress }: { label: string; v: num
       <Glass radius={24} innerStyle={styles.part}>
         <View style={styles.partHead}>
           <View style={[styles.keyRing, { borderColor: color }]} />
-          <Text style={styles.partLabel} numberOfLines={1}>{label}</Text>
+          <Text style={styles.partLabel} numberOfLines={2}>{label}</Text>
         </View>
         <Text style={styles.partAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{baht(v)}</Text>
         <Text style={styles.partSub}>{planned > 0 ? t('{pct}% of the plan', { pct: Math.round((v / planned) * 100) }) : ' '}</Text>
