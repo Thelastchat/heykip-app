@@ -205,16 +205,15 @@ export function MonthScreen({
           <RiseIn delay={40} style={styles.hero}>
             {/* ก้อย 2 Dec, bento: one wide card with the whole pay as bars (each part of the plan, tap one to read it),
                 then the three parts as cards: saved first and bills on the left, spending money tall on the right. */}
-            <PayBars
+            <PaySplit
               pay={month.income}
               from={from}
               to={to}
-              bars={[
-                { key: 'saving', label: t('Saved first'), v: saving, icon: progress?.goalIcon ?? 'piggy' },
-                { key: 'bills', label: t('Bills to pay'), v: bills, icon: 'bill' },
-                ...month.spend.filter((x) => x.amount > 0).map((x) => ({ key: x.key, label: CATEGORY[x.key]?.name ?? x.key, v: x.amount, icon: CAT_ICON3D[x.key] ?? 'expense' })),
+              parts={[
+                { label: t('Saved first'), v: saving, color: colors.limeDeep, ink: colors.onAccent },
+                { label: t('Bills to pay'), v: bills, color: colors.ink, ink: colors.paper },
+                { label: t('Spending money'), v: spending, color: colors.orange, ink: colors.onAccent },
               ]}
-              planned={planned}
             />
             <View style={styles.bento}>
               <View style={{ flex: 1, gap: 10 }}>
@@ -792,12 +791,12 @@ const PEACH_SOFT = '#FCDCB3';
 
 /** The pay as a ring in parts (approved 30 Nov; bigger and without the ruler ticks, 1 Dec): rounded segments with a gap
  * between them, and a frosted centre. */
-/** The whole pay as bars, one per part of the plan (saved first, bills, then each spending category), each as tall
- *  as its share. The chosen bar is solid; the rest are hatched. The readout above names the chosen one. */
-function PayBars({ pay, from, to, bars, planned }: { pay: number; from: Date; to: Date; bars: { key: string; label: string; v: number; icon: Icon3D }[]; planned: number }) {
-  const [sel, setSel] = useState('saving');
-  const chosen = bars.find((b) => b.key === sel) ?? bars[0];
-  const top = Math.max(1, ...bars.map((b) => b.v));
+/** The whole pay as one bar, cut into the three parts of the plan (ก้อย 2 Dec: one picture you get at a glance).
+ *  Each part is as wide as its share, with the share written inside when it fits; the cards below name each part,
+ *  in the same order and colours. */
+function PaySplit({ pay, from, to, parts }: { pay: number; from: Date; to: Date; parts: { label: string; v: number; color: string; ink: string }[] }) {
+  const total = Math.max(1, parts.reduce((a, p) => a + Math.max(0, p.v), 0));
+  const shown = parts.filter((p) => p.v > 0);
   return (
     <Glass radius={28} style={{ alignSelf: 'stretch' }} innerStyle={styles.payCard}>
       <View style={styles.payHead}>
@@ -812,36 +811,14 @@ function PayBars({ pay, from, to, bars, planned }: { pay: number; from: Date; to
           {baht(pay)}
         </Text>
       </View>
-      {chosen && (
-        <View style={styles.readout}>
-          <Text style={styles.readoutLabel} numberOfLines={1}>{chosen.label}</Text>
-          <Text style={styles.readoutAmount}>
-            {baht(chosen.v)}
-            <Text style={styles.partSub}>{planned > 0 ? `  ${Math.round((chosen.v / planned) * 100)}%` : ''}</Text>
-          </Text>
-        </View>
-      )}
-      <View style={styles.bars}>
-        {bars.map((b) => {
-          const on = b.key === chosen?.key;
+      <Text style={styles.splitTitle}>{t('Where your pay goes')}</Text>
+      <View style={styles.payBar}>
+        {shown.map((p) => {
+          const pct = Math.round((p.v / total) * 100);
           return (
-            <Pressable key={b.key} style={styles.barCol} onPress={() => setSel(b.key)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${b.label} ${baht(b.v)}`}>
-              <View style={styles.barWell}>
-                <View style={[styles.bar, { height: `${Math.max(8, (b.v / top) * 100)}%` }, on && { backgroundColor: colors.ink }]}>
-                  {!on && (
-                    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-                      <Defs>
-                        <Pattern id={`hatch-${b.key}`} patternUnits="userSpaceOnUse" width={6} height={6} patternTransform="rotate(45)">
-                          <Line x1={1} y1={0} x2={1} y2={6} stroke={inkA(0.26)} strokeWidth={1.5} />
-                        </Pattern>
-                      </Defs>
-                      <Rect x={0} y={0} width="100%" height="100%" fill={`url(#hatch-${b.key})`} />
-                    </Svg>
-                  )}
-                </View>
-              </View>
-              <Image source={ICON3D[b.icon]} style={[styles.barIcon, !on && { opacity: 0.55 }]} contentFit="contain" />
-            </Pressable>
+            <View key={p.label} style={[styles.splitPart, { flexGrow: p.v, backgroundColor: p.color }]}>
+              {pct >= 12 && <Text style={[styles.splitPct, { color: p.ink }]}>{pct}%</Text>}
+            </View>
           );
         })}
       </View>
@@ -1388,6 +1365,11 @@ const styles = themed(() =>
     payCard: { padding: 20, gap: 16 },
     payHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
     payAmount: { maxWidth: '62%', fontFamily: fonts.medium, fontSize: 32, letterSpacing: -1, color: colors.ink, fontVariant: ['tabular-nums'] },
+    splitTitle: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink, marginTop: 4 },
+    // The pay bar: tall and round like the reference; small parts keep a sliver you can see (minWidth).
+    payBar: { flexDirection: 'row', gap: 4, height: 72 },
+    splitPart: { flexBasis: 0, minWidth: 12, borderRadius: 18, justifyContent: 'flex-end', padding: 10 },
+    splitPct: { fontFamily: fonts.medium, fontSize: 15, fontVariant: ['tabular-nums'] },
     readout: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, height: 24 },
     readoutLabel: { flexShrink: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
     readoutAmount: { fontFamily: fonts.medium, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] },

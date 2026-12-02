@@ -583,6 +583,7 @@ const th: Record<string, string> = {
   'Your pay {amount}. Change it': 'เงินเดือน {amount} แตะเพื่อแก้',
   '{n} you can cancel · {year} a year': '{n} รายการที่ยกเลิกได้ · ปีละ {year}',
   // Pay plan bento (ก้อย 2 Dec)
+  'Where your pay goes': 'เงินเดือนไปไหนบ้าง',
   'Day {n} of {total}': 'วันที่ {n} จาก {total}',
   '{pct}% of the plan': '{pct}% ของแผน',
   // The bell (ก้อย 1 Dec)
