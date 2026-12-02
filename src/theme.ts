@@ -132,7 +132,7 @@ export const fonts = {
   thaiSemibold: 'IBMPlexSansThai-SemiBold',
   thaiBold: 'IBMPlexSansThai-Bold',
   hand: 'Caveat_600SemiBold',
-  handThai: 'iannnnnDOG-Light', // Caveat has no Thai letters: Thai handwriting (the post-it promise) is iannnnn-DOG Light (ก้อย, 3 Dec)
+  handThai: 'Sriracha_400Regular', // Caveat has no Thai letters: Thai handwriting switches to this marker-pen font
   signature: 'MrsSaintDelafield_400Regular',
 } as const;
 

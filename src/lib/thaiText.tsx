@@ -1,6 +1,6 @@
 // Thai text in IBM Plex Sans Thai. Geist has no Thai letters, so any Text (or TextInput) whose words contain Thai
 // gets the Plex Thai weight that matches its Geist weight. English stays in Geist. Caveat (handwriting) has no Thai
-// either, so Thai handwriting (the post-it promise) gets iannnnn-DOG Light (ก้อย, 3 Dec), sized to sit with Caveat. The
+// either, so Thai handwriting gets Sriracha, a marker-pen font, a little smaller to match Caveat's size. The
 // signature font is left alone. The app's `react-native` imports point here through metro.config.js, so every
 // screen gets this without changing its imports.
 import { createContext, useContext, type ComponentProps, type ReactNode } from 'react';
@@ -22,8 +22,8 @@ const TO_THAI: Record<string, string> = {
   [fonts.hand]: fonts.handThai,
 };
 
-/** iannnnn-DOG Light runs wider than Caveat at the same size; this keeps a promise on its post-it lines. */
-const HAND_SCALE = 0.84;
+/** Sriracha draws bigger than Caveat at the same size; this brings it back in line. */
+const HAND_SCALE = 0.85;
 function handSize(flat: TextStyle | undefined): TextStyle | null {
   if (flat?.fontFamily !== fonts.hand) return null;
   const size = Math.round((flat.fontSize ?? 14) * HAND_SCALE);
