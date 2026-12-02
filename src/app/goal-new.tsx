@@ -504,7 +504,7 @@ const styles = themed(() =>
     seg: { flexDirection: 'row', padding: 4 },
     pickNote: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, textAlign: 'center', marginTop: -4 },
     opt: { paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
-    optOn: { borderWidth: 1.5, borderColor: colors.onAccent },
+    optOn: {}, // ก้อย 3 Dec: picked = filled, never an outline.
     optTitle: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
     optSub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 2 },
     bm: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(17,17,17,0.06)', alignItems: 'center', justifyContent: 'center' },

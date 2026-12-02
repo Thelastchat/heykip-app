@@ -127,13 +127,12 @@ export const fonts = {
   semibold: 'Geist_600SemiBold',
   bold: 'Geist_700Bold',
   // Thai words switch to these automatically (src/lib/thaiText.tsx).
-  // Thai: iannnnn-DOG (ก้อย, 3 Dec). It has Light, Regular and Bold; Light is the text, Regular the headings.
-  thai: 'iannnnnDOG-Light',
-  thaiMedium: 'iannnnnDOG-Light',
-  thaiSemibold: 'iannnnnDOG-Regular',
-  thaiBold: 'iannnnnDOG-Regular',
+  thai: 'IBMPlexSansThai-Regular',
+  thaiMedium: 'IBMPlexSansThai-Medium',
+  thaiSemibold: 'IBMPlexSansThai-SemiBold',
+  thaiBold: 'IBMPlexSansThai-Bold',
   hand: 'Caveat_600SemiBold',
-  handThai: 'Sriracha_400Regular', // Caveat has no Thai letters: Thai handwriting switches to this marker-pen font
+  handThai: 'iannnnnDOG-Light', // Caveat has no Thai letters: Thai handwriting (the post-it promise) is iannnnn-DOG Light (ก้อย, 3 Dec)
   signature: 'MrsSaintDelafield_400Regular',
 } as const;
 

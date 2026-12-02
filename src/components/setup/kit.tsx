@@ -159,9 +159,9 @@ const smallValueStyles = themed(() => StyleSheet.create({ v: { fontFamily: fonts
 /** The value text in a small tile (follows Light / Dark). */
 export const smallValueStyle = () => smallValueStyles.v;
 
-// Picked = its own brand colour + a black outline, everywhere in the app (ก้อย: easier to see than colour alone).
-// Lists pass a colour per option, so when several are picked at once they're still easy to tell apart.
-export const picked = (color: string) => ({ backgroundColor: color, borderColor: colors.ink, boxShadow: 'none' });
+// Picked = filled with its own brand colour, never an outline (ก้อย, 3 Dec). Lists pass a colour per option, so when
+// several are picked at once they're still easy to tell apart.
+export const picked = (color: string) => ({ backgroundColor: color, borderColor: 'transparent', boxShadow: 'none' });
 
 export function Segmented<K extends string>({ options, value, onChange }: { options: { key: K; label: string; color?: string }[]; value: K; onChange: (k: K) => void }) {
   return (
@@ -255,7 +255,7 @@ const styles = themed(() =>
     bar: { flex: 1, height: 5, borderRadius: radius.pill, backgroundColor: inkA(0.1) },
     count: { width: 36, textAlign: 'right', fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
     title: { fontFamily: fonts.regular, fontSize: 32, lineHeight: 37, letterSpacing: -1, color: colors.ink },
-    on: { borderWidth: 1.5, borderColor: colors.ink },
+    on: {}, // ก้อย 3 Dec: picked = filled with its colour, never an outline.
 
     saysRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
     saysKip: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

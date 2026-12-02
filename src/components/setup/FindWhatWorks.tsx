@@ -426,7 +426,7 @@ export function FindWhatWorks() {
       <Text style={[styles.section, { paddingTop: 6 }]}>{t('OR')}</Text>
       <Pressable
         onPress={() => choose(mode === 'nodate' ? 'move' : 'nodate')}
-        style={[styles.addon, mode === 'nodate' && { backgroundColor: colors.pink, borderColor: colors.ink }]}
+        style={[styles.addon, mode === 'nodate' && { backgroundColor: colors.pink, borderColor: 'transparent' }]}
         accessibilityRole="button">
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
           <CatBadge name="sparkle" color={mode === 'nodate' ? colors.paper : colors.pink} size={32} />
@@ -545,7 +545,7 @@ function Stat({ k, v, sub }: { k: string; v: string; sub?: string }) {
 
 function AddOnRow({ icon, color, title, effect, on, onPress, children }: { icon: IconKey; color: string; title: string; effect: string; on: boolean; onPress: () => void; children?: ReactNode }) {
   return (
-    <View style={[styles.addon, on && { backgroundColor: color, borderColor: colors.ink }]}>
+    <View style={[styles.addon, on && { backgroundColor: color, borderColor: 'transparent' }]}>
       <Pressable onPress={onPress} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={title}>
         <View style={[styles.box, on && styles.boxOn]}>{on && <Check size={14} color={colors.paper} weight="bold" />}</View>
         <CatBadge name={icon} color={on ? colors.paper : color} size={32} />
@@ -585,16 +585,16 @@ const styles = themed(() =>
   StyleSheet.create({
     miniSeg: { flexDirection: 'row', gap: 4, padding: 3, borderRadius: radius.pill, backgroundColor: glassA(0.55) },
     miniItem: { flex: 1, height: 34, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
-    miniOn: { backgroundColor: colors.paper, borderColor: colors.ink },
+    miniOn: { backgroundColor: colors.paper }, // ก้อย 3 Dec: picked = filled with its colour, never an outline.
     miniText: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted },
     subLabel: { fontFamily: fonts.medium, fontSize: 13, color: inkA(0.6) },
     chipBtn: { height: 32, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: glassA(0.55), borderWidth: 1.5, borderColor: 'transparent', justifyContent: 'center' },
-    chipOn: { borderColor: colors.ink },
+    chipOn: { backgroundColor: colors.lime }, // ก้อย 3 Dec: picked = filled with its colour, never an outline.
     kipTip: { borderRadius: 14, backgroundColor: colors.lime, paddingVertical: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
     useBtn: { height: 30, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: colors.ink, justifyContent: 'center' },
     seg: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: radius.pill, backgroundColor: glassA(0.55), borderWidth: 1, borderColor: glassA(0.95) },
     segItem: { flex: 1, borderRadius: radius.pill, paddingVertical: 8, alignItems: 'center', borderWidth: 1.5, borderColor: 'transparent' },
-    segOn: { backgroundColor: colors.paper, borderColor: colors.ink },
+    segOn: { backgroundColor: colors.paper }, // ก้อย 3 Dec: picked = filled with its colour, never an outline.
     segTitle: { fontFamily: fonts.medium, fontSize: 14, color: colors.muted },
     segSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
     sum: { borderRadius: 14, backgroundColor: glassA(0.55), borderWidth: 1, borderColor: glassA(0.95), paddingVertical: 10, paddingHorizontal: 12, gap: 6 },
@@ -607,7 +607,7 @@ const styles = themed(() =>
     boxOn: { backgroundColor: colors.ink, borderColor: colors.ink },
     h1: { fontFamily: fonts.semibold, fontSize: 27, letterSpacing: -0.5, color: colors.ink },
     section: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted, paddingHorizontal: 4, paddingTop: 4 },
-    dial: { borderRadius: 22, borderWidth: 1.5, borderColor: colors.ink, padding: 14, gap: 10 },
+    dial: { borderRadius: 22, padding: 14, gap: 10 },
     zoneTag: { height: 22, paddingHorizontal: 9, borderRadius: radius.pill, backgroundColor: glassA(0.55), borderWidth: 1, borderColor: glassA(0.95), justifyContent: 'center' },
     zoneTagText: { fontFamily: fonts.medium, fontSize: 12, color: colors.ink },
     date: { fontFamily: fonts.bold, fontSize: 32, letterSpacing: -0.8, color: colors.ink },

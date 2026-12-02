@@ -1,7 +1,6 @@
 import { Caveat_600SemiBold } from '@expo-google-fonts/caveat';
 import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold, useFonts } from '@expo-google-fonts/geist';
 import { MrsSaintDelafield_400Regular } from '@expo-google-fonts/mrs-saint-delafield';
-import { Sriracha_400Regular } from '@expo-google-fonts/sriracha';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
@@ -88,10 +87,12 @@ export default function RootLayout() {
     Geist_500Medium,
     Geist_600SemiBold,
     Geist_700Bold,
+    'IBMPlexSansThai-Regular': require('../../assets/fonts/IBMPlexSansThai-Regular.ttf'),
+    'IBMPlexSansThai-Medium': require('../../assets/fonts/IBMPlexSansThai-Medium.ttf'),
+    'IBMPlexSansThai-SemiBold': require('../../assets/fonts/IBMPlexSansThai-SemiBold.ttf'),
+    'IBMPlexSansThai-Bold': require('../../assets/fonts/IBMPlexSansThai-Bold.ttf'),
     'iannnnnDOG-Light': require('../../assets/fonts/iannnnn-DOG-Light.ttf'),
-    'iannnnnDOG-Regular': require('../../assets/fonts/iannnnn-DOG-Regular.ttf'),
     Caveat_600SemiBold,
-    Sriracha_400Regular,
     MrsSaintDelafield_400Regular,
   });
 

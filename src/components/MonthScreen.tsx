@@ -1470,7 +1470,7 @@ const styles = themed(() =>
       alignItems: 'center',
       gap: 12,
     },
-    optionOn: { borderColor: colors.ink },
+    optionOn: { backgroundColor: colors.paper }, // ก้อย 3 Dec: picked = filled with its colour, never an outline.
     radio: { width: 22, height: 22, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.faint },
     tag: { height: 20, paddingHorizontal: 8, borderRadius: radius.pill, backgroundColor: colors.lime, justifyContent: 'center' },
     check: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
@@ -1492,7 +1492,7 @@ const styles = themed(() =>
     },
     typeIco: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     pill2: { flex: 1, height: 42, borderRadius: radius.pill, backgroundColor: inkA(0.05), alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
-    pill2On: { backgroundColor: colors.lime, borderColor: colors.onAccent },
+    pill2On: { backgroundColor: colors.lime, borderColor: 'transparent' }, // ก้อย 3 Dec: picked = filled, never an outline.
     quickChip: { height: 32, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: colors.grey, borderWidth: 1.5, borderColor: 'transparent', justifyContent: 'center' },
     field: { height: 50, borderRadius: 14, backgroundColor: colors.grey, paddingHorizontal: 14, fontFamily: fonts.medium, fontSize: 16, color: colors.ink },
     fieldText: { fontFamily: fonts.semibold, fontSize: 18, color: colors.ink, fontVariant: ['tabular-nums'] },

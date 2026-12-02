@@ -1,6 +1,6 @@
-// Thai text in iannnnn-DOG (was IBM Plex Sans Thai until 3 Dec). Geist has no Thai letters, so any Text (or TextInput) whose words contain Thai
+// Thai text in IBM Plex Sans Thai. Geist has no Thai letters, so any Text (or TextInput) whose words contain Thai
 // gets the Plex Thai weight that matches its Geist weight. English stays in Geist. Caveat (handwriting) has no Thai
-// either, so Thai handwriting gets Sriracha, a marker-pen font, a little smaller to match Caveat's size. The
+// either, so Thai handwriting (the post-it promise) gets iannnnn-DOG Light (ก้อย, 3 Dec), sized to sit with Caveat. The
 // signature font is left alone. The app's `react-native` imports point here through metro.config.js, so every
 // screen gets this without changing its imports.
 import { createContext, useContext, type ComponentProps, type ReactNode } from 'react';
@@ -22,8 +22,8 @@ const TO_THAI: Record<string, string> = {
   [fonts.hand]: fonts.handThai,
 };
 
-/** Sriracha draws bigger than Caveat at the same size; this brings it back in line. */
-const HAND_SCALE = 0.85;
+/** iannnnn-DOG Light runs wider than Caveat at the same size; this keeps a promise on its post-it lines. */
+const HAND_SCALE = 0.84;
 function handSize(flat: TextStyle | undefined): TextStyle | null {
   if (flat?.fontFamily !== fonts.hand) return null;
   const size = Math.round((flat.fontSize ?? 14) * HAND_SCALE);
@@ -74,12 +74,10 @@ function thaiRoom(flat: TextStyle | undefined): TextStyle | null {
  * Numbers stay in Geist inside Thai text (asked 1 Dec): "เก็บแล้ว ฿5,000 จาก ฿60,000" sets the words in Plex Thai and
  * every run of digits (with its commas, decimal point, % and sign) in the Geist weight the text was designed in.
  */
-// ก้อย 3 Dec: with iannnnn-DOG, Thai text keeps the baht sign and English words (Kip, Plus, a name) in Geist as
-// well, so only the Thai letters are hand-drawn.
-const NUM = /([+−-]?฿?\d[\d,]*(?:\.\d+)?%?|฿|[A-Za-z][A-Za-z'’.\-]*)/;
+const NUM = /([+−-]?\d[\d,]*(?:\.\d+)?%?)/;
 function geistNumbers(children: ReactNode, geist: string): ReactNode {
   const one = (c: ReactNode, k?: number): ReactNode => {
-    if (typeof c !== 'string' || !/[\d฿A-Za-z]/.test(c)) return c;
+    if (typeof c !== 'string' || !/\d/.test(c)) return c;
     return c.split(NUM).map((part, i) =>
       i % 2 === 1 ? (
         <RNText key={`${k ?? 0}-${i}`} style={{ fontFamily: geist }} {...({ dataSet: { num: '1' } } as object)}>

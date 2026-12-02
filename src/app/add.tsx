@@ -497,7 +497,7 @@ export default function Add() {
                   setWhen(d);
                   setPickWhen(false);
                 }}
-                style={[styles.whenRow, on && { backgroundColor: colors.lime, borderColor: colors.ink }]}
+                style={[styles.whenRow, on && { backgroundColor: colors.lime, borderColor: 'transparent' }]}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: on }}>
                 <Accent on={on}>
@@ -586,7 +586,7 @@ const styles = themed(() =>
     kipLine: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 24 },
     hint: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted, textAlign: 'center', flexShrink: 1 },
     chip: { height: 44, paddingLeft: 4, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 6 },
-    chipOn: { borderWidth: 1.5, borderColor: colors.onAccent }, // picked: lime + black outline, in both looks
+    chipOn: {}, // ก้อย 3 Dec: picked = filled, never an outline.
     chipText: { fontFamily: fonts.regular, fontSize: 15, color: colors.ink },
     create: { borderRadius: 23, backgroundColor: inkA(0.06), paddingLeft: 6 },
     plus: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' },

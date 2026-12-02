@@ -404,7 +404,7 @@ const styles = themed(() =>
     from: { fontFamily: fonts.regular, fontSize: 13, color: colors.faint, textDecorationLine: 'line-through', fontVariant: ['tabular-nums'], marginRight: 6 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, justifyContent: 'center' },
     chip: { height: 38, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center' },
-    chipOn: { borderWidth: 1.5, borderColor: colors.ink },
+    chipOn: {}, // ก้อย 3 Dec: picked = filled with its colour, never an outline.
     chipText: { fontFamily: fonts.regular, fontSize: 13, color: colors.ink },
     kipRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
     bub: { padding: 12, paddingHorizontal: 14 },

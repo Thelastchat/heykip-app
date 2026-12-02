@@ -747,8 +747,6 @@ const styles = themed(() =>
     result: {
       borderRadius: 18,
       backgroundColor: colors.lime,
-      borderWidth: 1,
-      borderColor: colors.ink,
       paddingVertical: 14,
       paddingHorizontal: 16,
       gap: 6,

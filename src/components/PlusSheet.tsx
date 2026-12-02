@@ -319,7 +319,7 @@ const styles = themed(() =>
     link: { fontFamily: fonts.regular, fontSize: 12, color: whiteA(0.6) },
     dot: { fontFamily: fonts.regular, fontSize: 12, color: whiteA(0.3) },
     planCard: { flex: 1, borderRadius: 18, borderWidth: 1.5, borderColor: whiteA(0.12), backgroundColor: whiteA(0.04), paddingVertical: 12, paddingHorizontal: 14, gap: 2 },
-    planOn: { borderColor: colors.limeDeep, backgroundColor: whiteA(0.08) },
+    planOn: { borderColor: 'transparent', backgroundColor: whiteA(0.14) }, // ก้อย 3 Dec: picked = filled with its colour, never an outline.
     planName: { fontFamily: fonts.medium, fontSize: 13, color: whiteA(0.75) },
     planPrice: { fontFamily: fonts.semibold, fontSize: 22, letterSpacing: -0.4, color: colors.onSolid, fontVariant: ['tabular-nums'], marginTop: 4 },
     planPer: { fontFamily: fonts.regular, fontSize: 12, letterSpacing: 0, color: whiteA(0.55) },

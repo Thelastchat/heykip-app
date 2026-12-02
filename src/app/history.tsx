@@ -308,7 +308,7 @@ export default function History() {
               const on = (isIn ? asIn(editing.cat) : asSpend(editing.cat)) === c;
               return (
                 <Squish key={c} onPress={() => setCat(editing, c)} accessibilityRole="radio" accessibilityState={{ selected: on }}>
-                  <Glass radius={999} tint={on ? (isIn ? colors.lavender : colors.lime) : undefined} innerStyle={[styles.catPick, on && { borderWidth: 1.5, borderColor: colors.ink }]}>
+                  <Glass radius={999} tint={on ? (isIn ? colors.lavender : colors.lime) : undefined} innerStyle={styles.catPick}>
                     <Image source={ICON3D[isIn ? inCatIcon(c as InCat) : dbCatIcon(c as DbCat)]} style={{ width: 28, height: 28 }} contentFit="contain" />
                     <Text style={[styles.catText, on && { fontFamily: fonts.medium }]}>{isIn ? IN_CAT_NAME[c as InCat] : DB_CAT_NAME[c as DbCat]}</Text>
                   </Glass>

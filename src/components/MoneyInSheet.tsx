@@ -314,7 +314,7 @@ const styles = themed(() =>
     chip: { alignSelf: 'center', backgroundColor: colors.lilac, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, marginTop: -4 },
     chipText: { fontFamily: fonts.medium, fontSize: 12, color: colors.lavenderText },
     opt: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 11 },
-    optOn: { borderWidth: 1.5, borderColor: colors.ink },
+    optOn: {}, // ก้อย 3 Dec: picked = filled with its colour, never an outline.
     optTitle: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
     optSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, marginTop: 1 },
     radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.faint },

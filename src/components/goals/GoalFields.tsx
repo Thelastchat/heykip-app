@@ -132,7 +132,7 @@ const styles = themed(() =>
     sheet: { backgroundColor: colors.paper, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 20, paddingHorizontal: 20, gap: 8 },
     sheetTitle: { fontFamily: fonts.medium, fontSize: 17, color: colors.ink, textAlign: 'center' },
     choice: { paddingVertical: 12, paddingHorizontal: 14, minHeight: 72 },
-    choiceOn: { borderWidth: 1.5, borderColor: colors.onAccent },
+    choiceOn: {}, // ก้อย 3 Dec: picked = filled, never an outline.
     choiceTitle: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
     choiceSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, marginTop: 2, fontVariant: ['tabular-nums'] },
     drow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingVertical: 14 },

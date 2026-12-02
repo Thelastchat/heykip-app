@@ -2,6 +2,7 @@
 // before you save. Saving goes through put_in_goal, which records the move and updates the total together.
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
+import { Check } from 'phosphor-react-native';
 import { useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -119,11 +120,17 @@ export function PutMoneySheet({ open, onClose, onDone, goals, startId }: { open:
                     accessibilityRole="radio"
                     accessibilityState={{ selected: on }}
                     accessibilityLabel={g.name}>
-                    <View style={[styles.pick, { backgroundColor: g.color ?? colors.lime }]}>
+                    <View style={[styles.pick, { backgroundColor: g.color ?? colors.lime }, !on && { opacity: 0.55 }]}>
                       {g.photo ? (
                         <Image source={{ uri: g.photo, cacheKey: g.photoKey ?? undefined }} cachePolicy="disk" style={StyleSheet.absoluteFill} contentFit="cover" />
                       ) : (
                         <Image source={ICON3D[g.icon]} style={{ width: 56, height: 56, alignSelf: 'center', marginTop: 8 }} contentFit="contain" />
+                      )}
+                      {/* Picked: a tick in the corner, the others a little faded (ก้อย 3 Dec: no outlines). */}
+                      {on && (
+                        <View style={styles.pickTick}>
+                          <Check size={14} color={colors.paper} weight="bold" />
+                        </View>
                       )}
                       <View style={styles.pickLabel}>
                         <Text style={styles.pickText} numberOfLines={1}>
@@ -272,9 +279,10 @@ const styles = themed(() =>
     amountB: { fontFamily: fonts.regular, fontSize: 30, color: colors.ink },
     pill: { height: 36, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
     pillText: { fontFamily: fonts.regular, fontSize: 14, color: colors.ink },
-    on: { borderWidth: 1.5, borderColor: colors.onAccent }, // picked: lime + black outline, in both looks
+    on: {}, // ก้อย 3 Dec: picked = filled with its colour, never an outline.
     pickWrap: { flex: 1, borderRadius: 22, padding: 2, borderWidth: 2, borderColor: 'transparent' },
-    pickOn: { borderColor: colors.ink },
+    pickOn: {},
+    pickTick: { position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
     pick: { height: 96, borderRadius: 18, overflow: 'hidden' },
     pickLabel: { position: 'absolute', left: 6, right: 6, bottom: 6, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.85)', paddingVertical: 4, paddingHorizontal: 8 },
     pickText: { fontFamily: fonts.medium, fontSize: 13, color: colors.onAccent },
