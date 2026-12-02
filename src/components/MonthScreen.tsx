@@ -4,12 +4,12 @@ import { OwnCategory } from '@/components/categories/OwnCategory';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { CaretRight, Check, Lock, Plus } from 'phosphor-react-native';
+import { CaretRight, Check, Lock, PencilSimple, Plus } from 'phosphor-react-native';
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, G, LinearGradient as SvgGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, Line, LinearGradient as SvgGradient, Pattern, Rect, Stop } from 'react-native-svg';
 
 import { FormScroll } from '@/components/FormScroll';
 import { KeyboardSafe } from '@/components/KeyboardSafe';
@@ -191,61 +191,48 @@ export function MonthScreen({
       {/* room at the bottom for the footer (Tell Kip, Looks good, the tab bar), so the last lines aren't hidden under it */}
       <ScrollView {...tourScroll.props} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, 16) + (isPlus ? 84 : 0) + (back ? 96 : 110) }} showsVerticalScrollIndicator={false}>
         <View style={{ paddingHorizontal: 18 }}>
-          <ScreenHeader
-            title={t('Your pay plan')}
-            back={back}
-          />
+          {back && <ScreenHeader back />}
+          {/* ก้อย 2 Dec: a big title on the left, change pay as the round button on the right. */}
+          <View style={styles.bigHead}>
+            <Text style={styles.bigTitle}>{t('Your pay plan')}</Text>
+            <Squish style={styles.roundBtn} onPress={() => router.push('/profile?open=pay' as never)} accessibilityRole="button" accessibilityLabel={t('Change pay')}>
+              <PencilSimple size={20} color={colors.ink} />
+            </Squish>
+          </View>
         </View>
 
-        {/* Where the pay goes (approved 30 Nov): a ring in three parts, each with its amount and share. */}
         <View ref={tourSpot('planFlow')} collapsable={false}>
           <RiseIn delay={40} style={styles.hero}>
-            <Pressable onPress={() => router.push('/profile?open=pay' as never)} accessibilityRole="button" accessibilityLabel={t('Your pay {amount}. Change it', { amount: baht(month.income) })}>
-            {/* ก้อย 2 Dec: three rings, one per part, each the true share of the pay (5% stays a short arc you can still
-                see, instead of a dot squeezed between the others). Outer to inner, in the order the money moves. */}
-            <OrbitRings
-              size={300}
-              of={Math.max(month.income, planned)}
-              rings={[
-                { v: saving, color: colors.limeDeep },
-                { v: bills, color: colors.ink },
-                { v: spending, color: colors.orange },
-              ]}>
-              <Text style={styles.ringLabel}>{t('Pay')}</Text>
-              <Text style={styles.ringAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-                {baht(month.income)}
-              </Text>
-              <Text style={styles.ringSub}>{t('{from} – {to}', { from: shortDate(from), to: shortDate(to) })}</Text>
-              <View style={styles.ringEdit}>
-                <Text style={styles.ringEditText}>{t('Change pay')}</Text>
+            {/* ก้อย 2 Dec, bento: one wide card with the whole pay as bars (each part of the plan, tap one to read it),
+                then the three parts as cards: saved first and bills on the left, spending money tall on the right. */}
+            <PayBars
+              pay={month.income}
+              from={from}
+              to={to}
+              bars={[
+                { key: 'saving', label: t('Saved first'), v: saving, icon: progress?.goalIcon ?? 'piggy' },
+                { key: 'bills', label: t('Bills to pay'), v: bills, icon: 'bill' },
+                ...month.spend.filter((x) => x.amount > 0).map((x) => ({ key: x.key, label: CATEGORY[x.key]?.name ?? x.key, v: x.amount, icon: CAT_ICON3D[x.key] ?? 'expense' })),
+              ]}
+              planned={planned}
+            />
+            <View style={styles.bento}>
+              <View style={{ flex: 1, gap: 10 }}>
+                <PartCard label={t('Saved first')} v={saving} planned={planned} color={colors.limeDeep} onPress={() => jump('saving')} />
+                <PartCard label={t('Bills to pay')} v={bills} planned={planned} color={colors.ink} onPress={() => jump('bills')} />
               </View>
-            </OrbitRings>
-            </Pressable>
-            {/* The key to the rings: one row per ring, same order, amounts in one right-aligned column. */}
-            <Glass radius={24} style={{ alignSelf: 'stretch' }}>
-              {[
-                { label: t('Saved first'), v: saving, color: colors.limeDeep, to: 'saving' as const },
-                { label: t('Bills to pay'), v: bills, color: colors.ink, to: 'bills' as const },
-                { label: t('Spending money'), v: spending, color: colors.orange, to: 'spend' as const },
-              ].map((x, i) => (
-                <Pressable
-                  key={x.label}
-                  style={[styles.keyRow, i > 0 && styles.keyRowLine]}
-                  onPress={() => jump(x.to)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${x.label} ${baht(x.v)}`}>
-                  <View style={[styles.keyRing, { borderColor: x.color }]} />
-                  <Text style={styles.keyLabel} numberOfLines={1}>
-                    {x.label}
-                  </Text>
-                  <Text style={styles.keyPct}>{planned > 0 ? `${Math.round((x.v / planned) * 100)}%` : ''}</Text>
-                  <Text style={styles.keyAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                    {baht(x.v)}
-                  </Text>
-                  <CaretRight size={12} color={colors.faint} weight="bold" />
-                </Pressable>
-              ))}
-            </Glass>
+              <Pressable style={{ flex: 1 }} onPress={() => jump('spend')} accessibilityRole="button" accessibilityLabel={`${t('Spending money')} ${baht(spending)}`}>
+                <Glass radius={24} style={{ flex: 1 }} innerStyle={[styles.part, { flex: 1 }]}>
+                  <View style={styles.partHead}>
+                    <View style={[styles.keyRing, { borderColor: colors.orange }]} />
+                    <Text style={styles.partLabel} numberOfLines={1}>{t('Spending money')}</Text>
+                  </View>
+                  <Text style={styles.partAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{baht(spending)}</Text>
+                  <Text style={styles.partSub}>{t('{amount}/day', { amount: baht(dailyOf(month)) })}</Text>
+                  <CycleTicks from={from} to={to} />
+                </Glass>
+              </Pressable>
+            </View>
           </RiseIn>
           {/* Pay that can't carry the plan, said plainly and kindly (never red): more than the pay, or only the basics. */}
           {/* The plan against the pay, in one line (approved 1 Dec). */}
@@ -805,52 +792,95 @@ const PEACH_SOFT = '#FCDCB3';
 
 /** The pay as a ring in parts (approved 30 Nov; bigger and without the ruler ticks, 1 Dec): rounded segments with a gap
  * between them, and a frosted centre. */
-/** The pay plan's rings: one thin ring per part, outer to inner, each drawn to its true share of the pay, on a faint
- *  track. The frosted centre holds the pay. */
-function OrbitRings({ size, of, rings, children }: { size: number; of: number; rings: { v: number; color: string }[]; children: ReactNode }) {
-  const stroke = 14;
-  const gap = 8;
-  const inner = size / 2 - stroke / 2 - (rings.length - 1) * (stroke + gap);
-  const centre = (inner - stroke / 2 - 8) * 2;
+/** The whole pay as bars, one per part of the plan (saved first, bills, then each spending category), each as tall
+ *  as its share. The chosen bar is solid; the rest are hatched. The readout above names the chosen one. */
+function PayBars({ pay, from, to, bars, planned }: { pay: number; from: Date; to: Date; bars: { key: string; label: string; v: number; icon: Icon3D }[]; planned: number }) {
+  const [sel, setSel] = useState('saving');
+  const chosen = bars.find((b) => b.key === sel) ?? bars[0];
+  const top = Math.max(1, ...bars.map((b) => b.v));
   return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
-        {rings.map((ring, i) => {
-          const r = size / 2 - stroke / 2 - i * (stroke + gap);
-          const c = 2 * Math.PI * r;
-          const share = Math.min(1, Math.max(0, ring.v) / (of || 1));
-          // Round caps add half a stroke at each end, so the drawn dash is a stroke shorter: the arc you see is the share.
-          const dash = share >= 1 ? c : Math.max(0.01, share * c - stroke);
+    <Glass radius={28} style={{ alignSelf: 'stretch' }} innerStyle={styles.payCard}>
+      <View style={styles.payHead}>
+        <View style={{ flexShrink: 1 }}>
+          <View style={styles.partHead}>
+            <Image source={ICON3D.income} style={{ width: 24, height: 24 }} contentFit="contain" />
+            <Text style={styles.partLabel}>{t('Pay')}</Text>
+          </View>
+          <Text style={styles.partSub}>{t('{from} – {to}', { from: shortDate(from), to: shortDate(to) })}</Text>
+        </View>
+        <Text style={styles.payAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+          {baht(pay)}
+        </Text>
+      </View>
+      {chosen && (
+        <View style={styles.readout}>
+          <Text style={styles.readoutLabel} numberOfLines={1}>{chosen.label}</Text>
+          <Text style={styles.readoutAmount}>
+            {baht(chosen.v)}
+            <Text style={styles.partSub}>{planned > 0 ? `  ${Math.round((chosen.v / planned) * 100)}%` : ''}</Text>
+          </Text>
+        </View>
+      )}
+      <View style={styles.bars}>
+        {bars.map((b) => {
+          const on = b.key === chosen?.key;
           return (
-            <G key={i}>
-              <Circle cx={size / 2} cy={size / 2} r={r} stroke={inkA(0.06)} strokeWidth={stroke} fill="none" />
-              {share > 0 && (
-                <Circle
-                  cx={size / 2}
-                  cy={size / 2}
-                  r={r}
-                  stroke={ring.color}
-                  strokeWidth={stroke}
-                  strokeLinecap={share >= 1 ? 'butt' : 'round'}
-                  fill="none"
-                  strokeDasharray={`${dash} ${c}`}
-                  strokeDashoffset={share >= 1 ? 0 : -stroke / 2}
-                />
-              )}
-              {/* A small light dot where each part ends, like a marker on a dial: the one moving detail of the plan. */}
-              {share > 0.02 && share < 1 && (
-                <Circle
-                  cx={size / 2 + r * Math.cos(2 * Math.PI * share - stroke / 2 / r)}
-                  cy={size / 2 + r * Math.sin(2 * Math.PI * share - stroke / 2 / r)}
-                  r={3}
-                  fill={colors.paper}
-                />
-              )}
-            </G>
+            <Pressable key={b.key} style={styles.barCol} onPress={() => setSel(b.key)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${b.label} ${baht(b.v)}`}>
+              <View style={styles.barWell}>
+                <View style={[styles.bar, { height: `${Math.max(8, (b.v / top) * 100)}%` }, on && { backgroundColor: colors.ink }]}>
+                  {!on && (
+                    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+                      <Defs>
+                        <Pattern id={`hatch-${b.key}`} patternUnits="userSpaceOnUse" width={6} height={6} patternTransform="rotate(45)">
+                          <Line x1={1} y1={0} x2={1} y2={6} stroke={inkA(0.26)} strokeWidth={1.5} />
+                        </Pattern>
+                      </Defs>
+                      <Rect x={0} y={0} width="100%" height="100%" fill={`url(#hatch-${b.key})`} />
+                    </Svg>
+                  )}
+                </View>
+              </View>
+              <Image source={ICON3D[b.icon]} style={[styles.barIcon, !on && { opacity: 0.55 }]} contentFit="contain" />
+            </Pressable>
           );
         })}
-      </Svg>
-      <View style={[styles.ringCentre, { width: centre, height: centre, borderRadius: centre / 2 }]}>{children}</View>
+      </View>
+    </Glass>
+  );
+}
+
+/** One part of the plan as a small card: what it is, how much, and its share of the plan. */
+function PartCard({ label, v, planned, color, onPress }: { label: string; v: number; planned: number; color: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label} ${baht(v)}`}>
+      <Glass radius={24} innerStyle={styles.part}>
+        <View style={styles.partHead}>
+          <View style={[styles.keyRing, { borderColor: color }]} />
+          <Text style={styles.partLabel} numberOfLines={1}>{label}</Text>
+        </View>
+        <Text style={styles.partAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{baht(v)}</Text>
+        <Text style={styles.partSub}>{planned > 0 ? t('{pct}% of the plan', { pct: Math.round((v / planned) * 100) }) : ' '}</Text>
+      </Glass>
+    </Pressable>
+  );
+}
+
+/** The days of this pay cycle as thin lines: the days gone in ink, today in orange and taller, the rest faint. */
+function CycleTicks({ from, to }: { from: Date; to: Date }) {
+  const day = 864e5;
+  const start = new Date(from.getFullYear(), from.getMonth(), from.getDate()).getTime();
+  const end = new Date(to.getFullYear(), to.getMonth(), to.getDate()).getTime();
+  const total = Math.max(1, Math.round((end - start) / day) + 1);
+  const now = new Date();
+  const today = Math.min(total, Math.max(1, Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - start) / day) + 1));
+  return (
+    <View style={{ marginTop: 'auto', gap: 8 }}>
+      <View style={styles.ticks}>
+        {Array.from({ length: total }, (_, i) => (
+          <View key={i} style={[styles.tick, i + 1 < today ? { backgroundColor: colors.ink } : i + 1 === today ? styles.tickToday : null]} />
+        ))}
+      </View>
+      <Text style={styles.partSub}>{t('Day {n} of {total}', { n: today, total })}</Text>
     </View>
   );
 }
@@ -1351,7 +1381,30 @@ const styles = themed(() =>
     sectionTitle: { fontFamily: fonts.medium, fontSize: 17, color: colors.ink },
     sectionRight: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
     why: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, paddingLeft: 52, paddingRight: 22, marginBottom: 12 },
-    hero: { alignItems: 'center', gap: 24, paddingHorizontal: 18, paddingTop: 24 },
+    hero: { alignItems: 'center', gap: 10, paddingHorizontal: 18, paddingTop: 16 },
+    bigHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, marginTop: 8 },
+    bigTitle: { flex: 1, fontFamily: fonts.medium, fontSize: 40, lineHeight: 46, letterSpacing: -1.2, color: colors.ink },
+    roundBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: glassA(0.7), borderWidth: StyleSheet.hairlineWidth, borderColor: inkA(0.08) },
+    payCard: { padding: 20, gap: 16 },
+    payHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
+    payAmount: { maxWidth: '62%', fontFamily: fonts.medium, fontSize: 32, letterSpacing: -1, color: colors.ink, fontVariant: ['tabular-nums'] },
+    readout: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, height: 24 },
+    readoutLabel: { flexShrink: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
+    readoutAmount: { fontFamily: fonts.medium, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] },
+    bars: { flexDirection: 'row', gap: 6, height: 176 },
+    barCol: { flex: 1, alignItems: 'center', gap: 8 },
+    barWell: { flex: 1, alignSelf: 'stretch', justifyContent: 'flex-end' },
+    bar: { borderRadius: 999, overflow: 'hidden', backgroundColor: inkA(0.04) },
+    barIcon: { width: 22, height: 22 },
+    bento: { flexDirection: 'row', alignSelf: 'stretch', gap: 10 },
+    part: { padding: 16, gap: 4 },
+    partHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    partLabel: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 14, color: colors.muted },
+    partAmount: { fontFamily: fonts.medium, fontSize: 26, letterSpacing: -0.8, color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 4 },
+    partSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] },
+    ticks: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 48 },
+    tick: { width: 2, height: 32, borderRadius: 1, backgroundColor: inkA(0.14) },
+    tickToday: { height: 48, backgroundColor: colors.orange },
     ringLabel: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
     ringEdit: { marginTop: 8, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: inkA(0.06) },
     ringEditText: { fontFamily: fonts.medium, fontSize: 12, color: colors.ink },

@@ -582,6 +582,9 @@ const th: Record<string, string> = {
   'Find subscriptions you forgot': 'ให้ Kip หาค่าสมาชิกที่ยังไม่ได้ใส่',
   'Your pay {amount}. Change it': 'เงินเดือน {amount} แตะเพื่อแก้',
   '{n} you can cancel · {year} a year': '{n} รายการที่ยกเลิกได้ · ปีละ {year}',
+  // Pay plan bento (ก้อย 2 Dec)
+  'Day {n} of {total}': 'วันที่ {n} จาก {total}',
+  '{pct}% of the plan': '{pct}% ของแผน',
   // The bell (ก้อย 1 Dec)
   'Kip’s notes': 'ข้อความจาก Kip',
   'When Kip spots something — a bill due today, money left over — it waits here. The number says how many.': 'เวลา Kip เห็นอะไร เช่น บิลที่ครบวันนี้ หรือเงินที่เหลือ จะรออยู่ตรงนี้ ตัวเลขบอกว่ามีกี่เรื่อง',
