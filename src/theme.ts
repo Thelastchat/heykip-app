@@ -20,7 +20,9 @@ const LIGHT = {
   card: '#FCFAF6', // solid cards and sheets
   sheet: 'rgba(253,251,247,0.97)', // bottom sheets
   onAccent: '#111111', // text on lime, pastels and photos — dark in both looks
-  onAccentMuted: '#6E6E68',
+  // ก้อย 3 Dec: grey on orange was unreadable. A see-through dark takes on the colour under it and stays readable
+  // on lime, orange, pastels and photos alike (≥ 4.5 : 1 on #E28151).
+  onAccentMuted: 'rgba(17,17,17,0.72)',
   solid: '#141414', // the black cards (Plus) — stay dark in both looks
   onSolid: '#FFFFFF',
 
@@ -54,7 +56,7 @@ const DARK: Palette = {
   card: '#1D1C21',
   sheet: 'rgba(29,28,33,0.98)',
   onAccent: '#111111',
-  onAccentMuted: '#55554F',
+  onAccentMuted: 'rgba(17,17,17,0.72)',
   solid: '#26252C',
   onSolid: '#F3F2EC',
   lavenderText: '#BDB0F2', // readable on dark
@@ -125,10 +127,11 @@ export const fonts = {
   semibold: 'Geist_600SemiBold',
   bold: 'Geist_700Bold',
   // Thai words switch to these automatically (src/lib/thaiText.tsx).
-  thai: 'IBMPlexSansThai-Regular',
-  thaiMedium: 'IBMPlexSansThai-Medium',
-  thaiSemibold: 'IBMPlexSansThai-SemiBold',
-  thaiBold: 'IBMPlexSansThai-Bold',
+  // Thai: iannnnn-DOG (ก้อย, 3 Dec). It has Light, Regular and Bold; Light is the text, Regular the headings.
+  thai: 'iannnnnDOG-Light',
+  thaiMedium: 'iannnnnDOG-Light',
+  thaiSemibold: 'iannnnnDOG-Regular',
+  thaiBold: 'iannnnnDOG-Regular',
   hand: 'Caveat_600SemiBold',
   handThai: 'Sriracha_400Regular', // Caveat has no Thai letters: Thai handwriting switches to this marker-pen font
   signature: 'MrsSaintDelafield_400Regular',

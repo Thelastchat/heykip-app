@@ -147,7 +147,7 @@ export function MoneyTile({
 export function SmallTile({ label, children, style, onPress }: { label: string; children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={style}>
-      <Glass radius={18} innerStyle={styles.small}>
+      <Glass radius={18} style={{ flexGrow: 1 }} innerStyle={[styles.small, { flexGrow: 1 }]}>
         <Text style={styles.smallLabel}>{label}</Text>
         {children}
       </Glass>
@@ -171,7 +171,7 @@ export function Segmented<K extends string>({ options, value, onChange }: { opti
           const on = o.key === value;
           return (
             <Pressable key={o.key} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)} style={[styles.segmentItem, on && picked(o.color ?? colors.lime)]}>
-              <Text style={[styles.segmentText, on && { color: colors.ink, fontFamily: fonts.semibold }]}>{o.label}</Text>
+              <Text style={[styles.segmentText, on && { color: colors.onAccent, fontFamily: fonts.semibold }]}>{o.label}</Text>
             </Pressable>
           );
         })}

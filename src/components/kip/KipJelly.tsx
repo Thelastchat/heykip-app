@@ -53,7 +53,7 @@ export default function KipJelly({ mood = 'idle', size = 160, style, plain = fal
     const m = moodSV.value;
     const amp = ampSV.value;
     const next = stepKip(sim.value, timeSincePreviousFrame, m, amp, pokes.value, seed);
-    uniforms.value = shaderInputs(next.shown, next.t, amp, plain ? plainEyes(next.t, seed) : eyesFor(next.t, m), next.blink, !plain && isBouncy(m));
+    uniforms.value = shaderInputs(next.shown, next.t, amp, plain ? plainEyes(next.t, seed) : eyesFor(next.t, m), next.blink, false);
     sim.value = next.sim;
   });
 

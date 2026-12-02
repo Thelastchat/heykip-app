@@ -519,7 +519,7 @@ function Note({
                     style={{
                       fontFamily: on ? fonts.semibold : fonts.medium,
                       fontSize: 12,
-                      color: colors.ink,
+                      color: on ? colors.onAccent : colors.ink,
                     }}>
                     {d === 'goal' ? short : NAMES[d]}
                   </Text>

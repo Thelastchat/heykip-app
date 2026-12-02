@@ -212,10 +212,11 @@ export default function SetupGoal() {
       {monthly ? (
         <View style={styles.own}>
           <Text style={styles.label}>{t('How much each month?')}</Text>
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
-            <BahtField label={t('Each month')} value={draft.goalMonthly} onChange={(goalMonthly) => update({ goalMonthly })} placeholder="0" flex={1.3} />
-            <SmallTile label={t('Kip: comfortable')} style={[styles.white, { flex: 1 }]}>
-              <Text style={smallValueStyle()}>
+          {/* ก้อย 3 Dec: the two tiles share one height and one top line; the range stays on one line. */}
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'stretch' }}>
+            <BahtField label={t('Each month')} value={draft.goalMonthly} onChange={(goalMonthly) => update({ goalMonthly })} placeholder="0" flex={1} />
+            <SmallTile label={t('Kip: comfortable')} style={[styles.white, { flex: 1, minWidth: 0 }]}>
+              <Text style={smallValueStyle()} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                 {comfy >= 1000
                   ? `${baht(Math.floor(comfy / 500) * 500)}–${baht(Math.floor((comfy * 1.5) / 500) * 500)}`
                   : t('up to {amount}', { amount: baht(Math.max(500, Math.floor(comfy / 100) * 100)) })}
@@ -227,7 +228,7 @@ export default function SetupGoal() {
               const on = draft.goalMonthly === a;
               return (
                 <Pressable key={a} onPress={() => update({ goalMonthly: a })} style={[styles.quick, on && picked(colors.orange)]} accessibilityRole="button">
-                  <Text style={[styles.quickText, on && { fontFamily: fonts.semibold }]}>{baht(a)}</Text>
+                  <Text style={[styles.quickText, on && { fontFamily: fonts.semibold, color: colors.onAccent }]}>{baht(a)}</Text>
                 </Pressable>
               );
             })}
@@ -248,8 +249,8 @@ export default function SetupGoal() {
                   accessibilityState={{ selected: on }}
                   accessibilityLabel={r.title}>
                   <Image source={ICON3D[r.icon]} style={{ width: 36, height: 36 }} contentFit="contain" />
-                  <Text style={[styles.reasonT, on && { fontFamily: fonts.semibold }]}>{r.title}</Text>
-                  <Text style={styles.reasonS}>{r.sub}</Text>
+                  <Text style={[styles.reasonT, on && { fontFamily: fonts.semibold, color: colors.onAccent }]}>{r.title}</Text>
+                  <Text style={[styles.reasonS, on && { color: colors.onAccentMuted }]}>{r.sub}</Text>
                 </Pressable>
               );
             })}
@@ -648,7 +649,7 @@ const styles = themed(() =>
     polaroidNote: { fontSize: 17, textAlign: 'center', color: '#8E8E86', position: 'absolute', left: 0, right: 0, bottom: 2 },
     field: { borderRadius: 16, backgroundColor: glassA(0.55), borderWidth: 1, borderColor: glassA(0.95), paddingVertical: 10, paddingHorizontal: 14, gap: 2 },
     fieldLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
-    white: { backgroundColor: colors.paper },
+    white: { backgroundColor: colors.paper, borderRadius: 18, overflow: 'hidden' },
     quick: { flex: 1, height: 36, borderRadius: radius.pill, backgroundColor: glassA(0.55), borderWidth: 1.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
     quickText: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink },
     fit: { borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
