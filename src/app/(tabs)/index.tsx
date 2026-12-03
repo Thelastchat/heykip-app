@@ -119,6 +119,12 @@ export default function Home() {
   const [allBills, setAllBills] = useState(false);
   // The bell (ก้อย 1 Dec): Kip's reminders and questions wait here instead of filling Home.
   const [bellOpen, setBellOpen] = useState(false);
+  /** Leave the bell for another screen or sheet: close it first, then go once it's gone (two sheets at once, or one
+   *  left open over the next screen, freezes the app). */
+  const fromBell = (go: () => void) => {
+    setBellOpen(false);
+    setTimeout(go, 350);
+  };
   // The plan is bigger than the pay (approved 30 Nov): Home leads with the gap, not a daily amount that isn't real money.
   const fit = month ? planFit(month) : null;
   const overPlan = !!fit && fit.overPay > 0;
@@ -429,7 +435,7 @@ export default function Home() {
     if (n.kind === 'recap') {
       // Opened: the card's done for this pay month; the recap stays in History.
       hide(n.id, P.end.getTime());
-      setRecapOpen(true);
+      fromBell(() => setRecapOpen(true));
       return;
     }
     setNoticeBusy(true);
@@ -506,18 +512,13 @@ export default function Home() {
   /** A notice's second button: later, keep or cancel, or set up the bank. Anything that opens another screen closes the bell first. */
   function later(n: Notice) {
     if (n.kind === 'renew') {
-      setBellOpen(false);
-      setCancelFor(n);
+      fromBell(() => setCancelFor(n));
     } else if (n.kind === 'plus') {
-      setBellOpen(false);
       save({ ...month!, plusNote: undefined });
-      router.push('/subscriptions');
+      fromBell(() => router.push('/subscriptions'));
     } else if (n.kind === 'payday') {
       if (n.bank) hide(`paydaylater:${pk}`, laterFor(n, new Date()));
-      else {
-        setBellOpen(false);
-        setBankOpen(true);
-      }
+      else fromBell(() => setBankOpen(true));
     } else hide(n.id, laterFor(n, new Date()));
   }
 
@@ -843,7 +844,7 @@ export default function Home() {
               <Section title={t('Bills this cycle')} right={t('{n} of {total} paid', { n: bills.filter((b) => b.paid).length, total: bills.length })} inset={false} />
               <BillStack bills={bills} onPaid={(k, p) => setPaid(k, p)} subs={subsLine} compact onAll={() => setAllBills(true)} />
               <Sheet open={allBills} onClose={() => setAllBills(false)} title={t('Bills this cycle')}>
-                <BillStack bills={bills} onPaid={(k, p) => setPaid(k, p)} subs={subsLine} />
+                <BillStack bills={bills} onPaid={(k, p) => setPaid(k, p)} subs={subsLine} onLeave={() => setAllBills(false)} />
               </Sheet>
               {asking && (
                 <BillAmountSheet
@@ -1022,8 +1023,8 @@ export default function Home() {
             billsOver={fit.billsOver}
             bills={fit.bills}
             income={fit.income}
-            onPay={() => (setBellOpen(false), router.push('/profile?open=pay' as never))}
-            onPlan={() => (setBellOpen(false), router.push('/month'))}
+            onPay={() => fromBell(() => router.push('/profile?open=pay' as never))}
+            onPlan={() => fromBell(() => router.push('/month'))}
             // Closed: back in a week, or sooner if the gap changes (a new number is a new card).
             onClose={() => hide(`overpay:${fit.overPay}`, now.getTime() + 7 * 864e5)}
           />
@@ -1036,13 +1037,13 @@ export default function Home() {
             count={1}
             busy={noticeBusy}
             isPlus={isPlus}
-            onLocked={() => (setBellOpen(false), setSheet('talk'))}
+            onLocked={() => fromBell(() => setSheet('talk'))}
             onDo={() => doNotice(n)}
             onLater={() => later(n)}
           />
         ))}
         {paydaySaved && (
-          <Squish style={styles.payday} onPress={() => (setBellOpen(false), router.push('/goals'))} accessibilityRole="button">
+          <Squish style={styles.payday} onPress={() => fromBell(() => router.push('/goals'))} accessibilityRole="button">
             <Kip mood="celebrate" size={56} />
             <View style={{ flex: 1 }}>
               <Text style={styles.paydayTitle}>{t('Payday. {amount} went to {goal}', { amount: baht(goalPerMonth), goal: short })}</Text>
@@ -1054,7 +1055,7 @@ export default function Home() {
         )}
         {/* Kip's line for today: always here, last, so the bell is never empty. */}
         <Glass radius={24}>
-          <Squish style={styles.kipLine} onPress={() => (setBellOpen(false), setKipOpen(true))} accessibilityRole="button" accessibilityLabel={t('Kip says: {text}', { text: say })}>
+          <Squish style={styles.kipLine} onPress={() => fromBell(() => setKipOpen(true))} accessibilityRole="button" accessibilityLabel={t('Kip says: {text}', { text: say })}>
             <KipStill size={32} />
             <Text style={styles.kipText} numberOfLines={3 + Math.max(0, textStep)}>
               <Text style={styles.kipName}>Kip </Text>

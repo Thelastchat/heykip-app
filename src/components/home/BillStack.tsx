@@ -123,7 +123,14 @@ function GlyphIcon({ g, color = '#2A2A2A', size = 20 }: { g: Glyph; color?: stri
  * compact (Home, approved 1 Dec): the summary, only the next bill to pay (open, ready to slide) and "See all bills".
  * The full stack lives in the sheet that opens from there.
  */
-export function BillStack({ bills, onPaid, subs, compact, onAll }: { bills: Bill[]; onPaid: (key: string, paid: boolean) => void; subs?: { n: number; perMonth: number }; compact?: boolean; onAll?: () => void }) {
+export function BillStack({ bills, onPaid, subs, compact, onAll, onLeave }: { bills: Bill[]; onPaid: (key: string, paid: boolean) => void; subs?: { n: number; perMonth: number }; compact?: boolean; onAll?: () => void; onLeave?: () => void }) {
+  // Inside a sheet (Home's "See all bills"), going to another screen closes the sheet first and only moves on once
+  // it's gone: a sheet left open over the next screen blocks every tap (ก้อย 3 Dec: the pay plan froze).
+  const go = (href: string) => {
+    if (!onLeave) return router.push(href as never);
+    onLeave();
+    setTimeout(() => router.push(href as never), 350);
+  };
   // What's due next comes first (approved mockup); bills without a day keep their place after them, estimates last.
   const rank = (b: Bill) => (b.estimate ? 1e6 : b.due && !b.paid ? b.due.days : 1e5);
   const unpaid = bills.filter((b) => !b.paid).sort((a, b) => rank(a) - rank(b));
@@ -223,7 +230,7 @@ export function BillStack({ bills, onPaid, subs, compact, onAll }: { bills: Bill
                     {/* …and Kip's guess too (asked): its own sheet, the same rule as a bill */}
                     {isOpen && (b.estimate || b.key === 'rent' || b.key.startsWith('item:')) && (
                       <Pressable
-                        onPress={() => router.push((b.estimate ? '/month?guess=1' : `/month?edit=${encodeURIComponent(b.key === 'rent' ? 'rent' : b.key.slice(5))}`) as never)}
+                        onPress={() => go((b.estimate ? '/month?guess=1' : `/month?edit=${encodeURIComponent(b.key === 'rent' ? 'rent' : b.key.slice(5))}`) as never)}
                         hitSlop={8}
                         style={[styles.editPill, { marginTop: 4 }, dark ? { backgroundColor: whiteA(0.18) } : { backgroundColor: whiteA(0.55) }]}
                         accessibilityRole="button"
@@ -249,7 +256,7 @@ export function BillStack({ bills, onPaid, subs, compact, onAll }: { bills: Bill
         </Pressable>
       ) : null}
       {!compact && (
-      <Pressable onPress={() => router.push('/month?add=1')} style={styles.add} accessibilityRole="button" accessibilityLabel={t('Add to every month')}>
+      <Pressable onPress={() => go('/month?add=1')} style={styles.add} accessibilityRole="button" accessibilityLabel={t('Add to every month')}>
         <View style={styles.addDot}>
           <Text style={{ color: colors.paper, fontSize: 18, lineHeight: 20 }}>+</Text>
         </View>
@@ -259,7 +266,7 @@ export function BillStack({ bills, onPaid, subs, compact, onAll }: { bills: Bill
       {/* Subscriptions (approved 27 Nov): once there are any, this opens the page with all of them; before that, Kip
           reads the phone's list for the ones that never make a bank slip. */}
       {compact ? null : subs && subs.n > 0 ? (
-        <Pressable onPress={() => router.push('/subscriptions' as never)} style={styles.subs} accessibilityRole="button" accessibilityLabel={t('Subscriptions')}>
+        <Pressable onPress={() => go('/subscriptions' as never)} style={styles.subs} accessibilityRole="button" accessibilityLabel={t('Subscriptions')}>
           <KipStill size={22} />
           <Text style={[styles.addText, { flex: 1 }]}>
             {t('Subscriptions')} <Text style={{ color: colors.muted }}>· {t('{amount} a month', { amount: baht(subs.perMonth) })}</Text>
@@ -267,7 +274,7 @@ export function BillStack({ bills, onPaid, subs, compact, onAll }: { bills: Bill
           <Text style={{ color: colors.faint, fontSize: 16 }}>›</Text>
         </Pressable>
       ) : (
-        <Pressable onPress={() => router.push('/month?subs=1')} style={styles.subs} accessibilityRole="button" accessibilityLabel={t('Show Kip your subscriptions')}>
+        <Pressable onPress={() => go('/month?subs=1')} style={styles.subs} accessibilityRole="button" accessibilityLabel={t('Show Kip your subscriptions')}>
           <KipStill size={22} />
           <Text style={[styles.addText, { flex: 1 }]}>{t('Show Kip your subscriptions')}</Text>
           <Text style={{ color: colors.faint, fontSize: 16 }}>›</Text>
