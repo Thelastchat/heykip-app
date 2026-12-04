@@ -19,6 +19,7 @@ import { Sheet as BellSheet } from '@/components/profile/Sheet';
 import { BillStack, type Bill } from '@/components/home/BillStack';
 import { CatSheet, type CatInfo } from '@/components/home/CatSheet';
 import { OverSheet, type OverInfo } from '@/components/home/OverSheet';
+import { goalObject } from '@/components/goals/GoalCard';
 import { TodaySheet } from '@/components/home/TodaySheet';
 import { Sheet } from '@/components/profile/Sheet';
 import { SlipFinder } from '@/components/home/SlipFinder';
@@ -171,6 +172,7 @@ export default function Home() {
       goal && goal.kind !== 'monthly'
         ? {
             name: short,
+            icon: goalObject(goal.goalType, goal.kind),
             perMonth: goalPerMonth,
             date: goalDate ? monthYear(goalDate) : null,
             laterDate: goalDate && cover.later > 0 ? monthYear(new Date(goalDate.getFullYear(), goalDate.getMonth() + cover.later, 1)) : null,

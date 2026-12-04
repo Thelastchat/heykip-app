@@ -25,7 +25,7 @@ export type OverInfo = {
   dailyAfter: number; // each of those days now
   leftAtStart: number; // left this month when today started
   leftMonth: number;
-  goal: { name: string; perMonth: number; date: string | null; laterDate: string | null; laterBy: (amount: number) => string | null } | null;
+  goal: { name: string; icon: Icon3D; perMonth: number; date: string | null; laterDate: string | null; laterBy: (amount: number) => string | null } | null;
   fromGoal: number;
   fromSafety: number;
   safetySaved: number;
@@ -78,7 +78,7 @@ export function OverSheet({
     const rows: ChangeRow[] = [];
     if (goal > 0 && info.goal) {
       rows.push({
-        icon: 'plane',
+        icon: info.goal.icon,
         title: t('{goal} saving this month', { goal: info.goal.name }),
         sub: t('{amount} goes to today', { amount: baht(goal) }),
         from: baht(info.goal.perMonth),
@@ -151,7 +151,7 @@ export function OverSheet({
                 <>
                   {info.goal && info.fromGoal > 0 && (
                     <Change
-                      icon="plane"
+                      icon={info.goal.icon}
                       title={t('{goal} saving this month', { goal: info.goal.name })}
                       sub={t('{amount} went to spending', { amount: baht(info.fromGoal) })}
                       from={baht(info.goal.perMonth)}
@@ -161,7 +161,7 @@ export function OverSheet({
                   )}
                   {info.goal?.date && info.goal.laterDate && info.goal.laterDate !== info.goal.date && (
                     <Change
-                      icon="plane"
+                      icon={info.goal.icon}
                       title={t('{goal} arrives', { goal: info.goal.name })}
                       sub={t('Unless you save {amount} more later', { amount: baht(info.fromGoal) })}
                       from={info.goal.date}
@@ -198,7 +198,7 @@ export function OverSheet({
                   <Change icon="income" title={t('Left this cycle')} sub={t('Already counted')} from={baht(info.leftAtStart)} to={baht(info.leftMonth)} line={info.daysAfter > 0} />
                   {info.goal && (
                     <Change
-                      icon="plane"
+                      icon={info.goal.icon}
                       title={info.goal.name}
                       sub={t('Still saving {amount} this month', { amount: baht(info.goal.perMonth) })}
                       to={info.goal.date ? `${info.goal.date} ✓` : '✓'}
