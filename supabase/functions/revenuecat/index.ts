@@ -65,7 +65,7 @@ type Admin = ReturnType<typeof createClient>;
 
 /**
  * Plus for one account as RevenueCat has it now (REST API v1, with the secret key in REVENUECAT_SECRET_KEY — never in
- * the app). Used where a notice has no end date of its own: a transfer.
+ * the app). Used where a notice can't say it alone: a transfer, or a notice missing the entitlement or an end date.
  */
 async function syncFromRevenueCat(admin: Admin, id: string): Promise<string> {
   const key = Deno.env.get('REVENUECAT_SECRET_KEY');
@@ -85,7 +85,12 @@ async function syncFromRevenueCat(admin: Admin, id: string): Promise<string> {
   return error ? error.message : trial ? 'trial' : paid;
 }
 
-Deno.serve(async (req) => {
+/** One line per notice in the function logs (no names or emails — the account id, the event, what was done). */
+function said(event: RcEvent | null, outcome: unknown) {
+  console.log(JSON.stringify({ type: event?.type, store: event?.store, env: event?.environment, ent: event?.entitlement_ids ?? event?.entitlement_id ?? null, product: event?.product_id, outcome }));
+}
+
+async function handle(req: Request): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
   const secret = Deno.env.get('REVENUECAT_WEBHOOK_AUTH');
   if (!secret || !sameText(req.headers.get('Authorization') ?? '', secret)) return json({ error: 'unauthorized' }, 401);
@@ -116,7 +121,8 @@ Deno.serve(async (req) => {
     const id = accountOf(event);
     if (!id) return json({ ok: true, ignored: 'no HeyKip account' });
     const forPlus = (event.entitlement_ids ?? (event.entitlement_id ? [event.entitlement_id] : [])).includes(ENTITLEMENT);
-    if (!forPlus) return json({ ok: true, ignored: 'not Plus' });
+    // A purchase notice without the entitlement or an end date (seen with sandbox notices): ask RevenueCat itself.
+    if (!forPlus) return json({ ok: true, synced: await syncFromRevenueCat(admin, id) });
     const ends = event.expiration_at_ms ? new Date(event.expiration_at_ms) : null;
 
     const { data: now, error: readError } = await admin.from('profiles').select('plan, trial_ends_at, plan_until').eq('id', id).maybeSingle();
@@ -125,7 +131,7 @@ Deno.serve(async (req) => {
     const currentEnd = new Date(now.plan === 'trial' ? (now.trial_ends_at ?? 0) : (now.plan_until ?? 0));
 
     if (ACTIVE.has(event.type)) {
-      if (!ends) return json({ ok: true, ignored: 'no end date' });
+      if (!ends) return json({ ok: true, synced: await syncFromRevenueCat(admin, id) });
       if (now.plan !== 'free' && ends < currentEnd) return json({ ok: true, ignored: 'older notice' });
       const trial = event.period_type === 'TRIAL';
       const paid = /year/i.test(event.product_id ?? '') ? 'yearly' : 'monthly';
@@ -155,4 +161,16 @@ Deno.serve(async (req) => {
   } catch (e) {
     return json({ error: String(e).slice(0, 200) }, 500);
   }
+}
+
+Deno.serve(async (req) => {
+  const res = await handle(req.clone());
+  let event: RcEvent | null = null;
+  try {
+    event = (await req.json())?.event ?? null;
+  } catch {
+    // no body to log
+  }
+  said(event, { status: res.status, body: await res.clone().text() });
+  return res;
 });
