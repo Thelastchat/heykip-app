@@ -38,7 +38,8 @@ const tool = {
       money: {
         type: 'string',
         enum: ['out', 'in'],
-        description: 'out = the phone owner paid/transferred money; in = the phone owner received it. Use the owner hint if given; otherwise a normal transfer slip from the owner’s app is "out".',
+        description:
+          'out = the phone owner paid/transferred money; in = the phone owner received it. Default to "out": a slip saved from a banking app after a transfer or payment (โอนเงินสำเร็จ, ชำระเงินสำเร็จ, Transfer successful, a QR payment) is always out, whoever it names. Use "in" only when the slip clearly says money came in (รับเงิน, เงินเข้า, ได้รับเงิน, Received, an incoming-transfer notice) or the receiver is the phone owner’s own name.',
       },
       amount: { type: 'number', description: 'the transferred amount in baht (not the fee, not the balance)' },
       name: { type: 'string', description: 'for out: who was paid (shop or person name exactly as on the slip, e.g. "ร้านข้าวมันไก่ป้าแดง", "Shopee"); for in: who sent it' },
@@ -112,7 +113,9 @@ Deno.serve(async (req) => {
     if (image.length > 7_000_000) return json({ error: 'too big' }, 413);
     const type = ['image/jpeg', 'image/png', 'image/webp'].includes(mediaType) ? mediaType : 'image/jpeg';
 
-    const owner = p?.display_name ? `The phone owner is called "${p.display_name}" — if the slip shows money going TO this name, it is money in.` : '';
+    // Only a real name helps (a sign-in email or its first part, e.g. "pim.k@…" → "pim.k", says nothing on a slip).
+    const name = String(p?.display_name ?? '').trim();
+    const owner = name && !/[@+.\d]/.test(name) ? `The phone owner is called "${name}" — if the slip shows money going TO this name, it is money in.` : '';
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
