@@ -35,9 +35,12 @@ export function PlusSheet({ open, onClose, onUnlocked, title, sub, children }: {
   const [error, setError] = useState<string | null>(null);
   const [plans, setPlans] = useState<PlusPlan[]>([]);
   const [pick, setPick] = useState<'yearly' | 'monthly'>('yearly');
+  /** Plus just turned on: the sheet says so before it lets go (ก้อย 7 Dec: people should know they're all set). */
+  const [done, setDone] = useState(false);
 
   useEffect(() => {
     if (!open) return;
+    setDone(false);
     let live = true;
     plusPlans().then((p) => live && setPlans(p));
     return () => {
@@ -60,9 +63,15 @@ export function PlusSheet({ open, onClose, onUnlocked, title, sub, children }: {
     await refreshProfile();
     if (!on) return setError(t('Payment done. Plus turns on in a moment — you can close this.'));
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    setDone(true);
+  }
+
+  /** After "All set": closing in any way (button, backdrop, drag) goes on to the feature they opened Plus for. */
+  function startUsing() {
     onClose();
     onUnlocked();
   }
+  const close = done ? startUsing : onClose;
 
   async function start() {
     if (!session || busy) return;
@@ -116,10 +125,13 @@ export function PlusSheet({ open, onClose, onUnlocked, title, sub, children }: {
           : t('Get Plus · {price} a month', { price });
 
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('Close')} />
-      <DragSheet onClose={onClose} style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
+    <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
+      <Pressable style={styles.backdrop} onPress={close} accessibilityLabel={t('Close')} />
+      <DragSheet onClose={close} style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
         <View style={styles.grip} />
+        {done ? <AllSet onStart={startUsing} /> : null}
+        {done ? null : (
+          <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Kip mood="happy" size={58} />
           <View style={{ flex: 1 }}>
@@ -193,8 +205,37 @@ export function PlusSheet({ open, onClose, onUnlocked, title, sub, children }: {
         <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button">
           <Text style={styles.notNow}>{t('Not now')}</Text>
         </Pressable>
+          </>
+        )}
       </DragSheet>
     </Modal>
+  );
+}
+
+/** Plus is on: Kip, what's open now, and one button to go use it. */
+function AllSet({ onStart }: { onStart: () => void }) {
+  return (
+    <>
+      <View style={{ alignItems: 'center', gap: 10, paddingTop: 8 }}>
+        <Kip mood="happy" size={84} />
+        <Text style={[styles.title, { textAlign: 'center' }]}>{t('All set — you’re on Plus')}</Text>
+        <Text style={[styles.sub, { textAlign: 'center' }]}>{t('Everything below is open now. Kip’s ready when you are.')}</Text>
+      </View>
+      <View style={styles.perks}>
+        {perks().map((p) => (
+          <View key={p} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={styles.tick}>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 11, color: colors.onAccent }}>✓</Text>
+            </View>
+            <Text style={styles.perk}>{p}</Text>
+          </View>
+        ))}
+      </View>
+      <Squish onPress={onStart} style={styles.cta} accessibilityRole="button" accessibilityLabel={t('Start using Plus')}>
+        <Text style={styles.ctaText}>{t('Start using Plus')}</Text>
+      </Squish>
+      <Text style={styles.fine}>{t('Manage or cancel any time in Profile.')}</Text>
+    </>
   );
 }
 
