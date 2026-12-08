@@ -56,7 +56,7 @@ export const DB_CAT_NAME: Record<DbCat, string> = {
     return t('Health & beauty');
   },
   get home_bills() {
-    return t('Home & bills');
+    return t('Rent & bills');
   },
   get travel() {
     return t('Travel');
@@ -73,8 +73,9 @@ export const DB_CAT_NAME: Record<DbCat, string> = {
   get installments() {
     return t('Installments');
   },
+  // Same name as the budget it counts against (8 Dec: "Other" here vs "Household & other" on Budgets confused ก้อย).
   get other() {
-    return t('Other');
+    return t('Household & other');
   },
 };
 export function dbCatIcon(c: DbCat): Icon3D {

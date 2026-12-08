@@ -85,7 +85,7 @@ const SPEND_MAIN: Cat[] = [
   {
     key: 'home_bills',
     get name() {
-      return t('Home & bills');
+      return t('Rent & bills');
     },
     icon: 'rent',
     color: money.fixed,
@@ -150,7 +150,7 @@ const SPEND_MORE: Cat[] = [
   {
     key: 'other',
     get name() {
-      return t('Other');
+      return t('Household & other');
     },
     icon: 'more',
     color: CATEGORY.other.color,
