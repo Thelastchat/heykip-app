@@ -52,7 +52,7 @@ const tool = {
       category: {
         type: 'string',
         enum: [...new Set([...OUT, ...IN])],
-        description: `money=out: one of ${OUT.join(', ')} (guess from the payee: restaurants/cafés/7-Eleven food → food, Grab/Bolt/BTS/fuel → transport, Shopee/Lazada/clothes → shopping, cinema/games/bars → fun, pharmacy/salon → health_beauty, rent/electricity/water/phone/internet → home_bills, a person’s name with no clue → other). money=in: pay, side_gigs, gifts or other.`,
+        description: `money=out: one of ${OUT.join(', ')} (guess from the payee: restaurants/cafés/7-Eleven food → food, Grab/Bolt/BTS/fuel → transport, Shopee/Lazada/clothes → shopping, cinema/games/bars → fun, pharmacy/salon → health_beauty, home_bills ONLY for rent and utility, phone or internet bills (MEA/PEA การไฟฟ้า, MWA/PWA การประปา, AIS, True, dtac, 3BB, NT); home-goods, hardware and furniture stores (HomePro, Thai Watsadu, Global House, IKEA, Index Living Mall, SB Design Square) and household supplies → other, a person’s name with no clue → other). money=in: pay, side_gigs, gifts or other.`,
       },
     },
     required: ['is_slip'],
