@@ -3,6 +3,11 @@ const th: Record<string, string> = {
   // ---------- categories & money styles (lib/budget.ts) ----------
   'Plus isn’t available to buy here yet.': 'ยังซื้อ Plus จากตรงนี้ไม่ได้นะ',
   'Couldn’t start Plus: {msg}': 'เริ่ม Plus ไม่สำเร็จ: {msg}',
+  Latest: 'ล่าสุด',
+  'money in': 'เงินเข้า',
+  'from bills money': 'จากเงินค่าบิล',
+  'from today’s spending': 'จากเงินใช้วันนี้',
+  'from spending': 'จากเงินใช้จ่าย',
   'All set — you’re on Plus': 'เรียบร้อย! คุณใช้ Plus แล้ว',
   'Everything below is open now. Kip’s ready when you are.': 'ทุกอย่างข้างล่างเปิดให้ใช้แล้ว Kip พร้อมเมื่อคุณพร้อม',
   'Start using Plus': 'เริ่มใช้ Plus เลย',

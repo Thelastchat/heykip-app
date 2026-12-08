@@ -22,6 +22,7 @@ import { OverSheet, type OverInfo } from '@/components/home/OverSheet';
 import { goalObject } from '@/components/goals/GoalCard';
 import { TodaySheet } from '@/components/home/TodaySheet';
 import { Sheet } from '@/components/profile/Sheet';
+import { Latest } from '@/components/home/Latest';
 import { SlipFinder } from '@/components/home/SlipFinder';
 import { homeTour, Tour } from '@/components/Tour';
 import { tourSpot, useTourScroll } from '@/lib/tour';
@@ -834,6 +835,7 @@ export default function Home() {
             </View>
             <WeekStrip start={P.start} end={P.end} byDay={spent.byDay} daily={dailyPlan} selected={selectedDay} onSelect={(d) => setDayOpen(d)} now={now} />
           </View>
+          <Latest tx={tx} month={month} now={now} />
         </RiseIn>
 
         {/* Kip finding slips: only when there's something to set up or something new */}
