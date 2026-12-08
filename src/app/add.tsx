@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 import { Backspace, CalendarBlank, DotsThree, LockSimple, PencilSimple, Plus, Receipt } from 'phosphor-react-native';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CatBadge } from '@/components/CatIcon';
@@ -15,6 +15,7 @@ import { ChatPeek, PlusSheet } from '@/components/PlusSheet';
 import { Glass } from '@/components/glow/Glass';
 import { GlowBackground } from '@/components/glow/GlowBackground';
 import { Squish } from '@/components/glow/motion';
+import { SpentSwitch as Switch } from '@/components/SpentSwitch';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Button } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -542,27 +543,6 @@ const addTour = (): TourStop[] => [
   { spot: 'addSlip', title: t('Or use a slip'), body: t('Pick bank slips from Photos and Kip fills everything in for you.'), round: true },
 ];
 
-/** Spent / Got paid — a black knob slides between them. */
-function Switch({ kind, onChange }: { kind: Kind; onChange: (k: Kind) => void }) {
-  const [w, setW] = useState(0);
-  const x = useSharedValue(0);
-  useEffect(() => {
-    x.value = withSpring(kind === 'spend' ? 0 : 1, { damping: 16, stiffness: 180 });
-  }, [kind, x]);
-  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * (w / 2 - 4) }] }));
-  return (
-    <Glass radius={24} innerStyle={styles.seg}>
-      <View style={StyleSheet.absoluteFill} onLayout={(e) => setW(e.nativeEvent.layout.width)} pointerEvents="none" />
-      <Animated.View style={[styles.segKnob, { width: w / 2 - 4 }, knob]} />
-      {(['spend', 'income'] as Kind[]).map((k) => (
-        <Pressable key={k} onPress={() => onChange(k)} style={styles.segBtn} accessibilityRole="tab" accessibilityState={{ selected: kind === k }}>
-          <Text style={[styles.segText, kind === k && { color: colors.paper }]}>{k === 'spend' ? t('Spent') : t('Got paid')}</Text>
-        </Pressable>
-      ))}
-    </Glass>
-  );
-}
-
 /** A blinking cursor after the amount. */
 function Caret() {
   const o = useSharedValue(1);
@@ -577,10 +557,6 @@ const styles = themed(() =>
   StyleSheet.create({
     slip: { height: 44, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 6 },
     slipText: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
-    seg: { flexDirection: 'row', height: 48, padding: 4 },
-    segKnob: { position: 'absolute', left: 4, top: 4, bottom: 4, borderRadius: 999, backgroundColor: colors.ink },
-    segBtn: { flex: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-    segText: { fontFamily: fonts.medium, fontSize: 15, color: colors.muted },
     amount: { fontFamily: fonts.regular, fontSize: 64, letterSpacing: -3, color: colors.ink, fontVariant: ['tabular-nums'], maxWidth: 320 },
     caret: { width: 3, height: 54, backgroundColor: colors.ink, marginLeft: 4, borderRadius: 2 },
     kipLine: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 24 },

@@ -15,6 +15,7 @@ import { customCats, useCustomCats } from '@/lib/customCats';
 import { rememberShop, shopCategory } from '@/lib/shops';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Glass } from '@/components/glow/Glass';
+import { SpentSwitch } from '@/components/SpentSwitch';
 import { GlowBackground } from '@/components/glow/GlowBackground';
 import { RiseIn, Squish } from '@/components/glow/motion';
 import { useAiConsent } from '@/components/AiConsent';
@@ -265,6 +266,9 @@ export default function Slips() {
     router.dismissTo('/');
   }
 
+  /** Spent ↔ got paid, when Kip read a slip the wrong way round (8 Dec): the category starts over on the new side. */
+  const setMoney = (id: string, money: 'in' | 'out') =>
+    setSlips((xs) => xs.map((s) => (s.id === id && s.money !== money ? { ...s, money, category: 'other', remembered: false } : s)));
   const setCat = (id: string, category: DbCat | InCat) => {
     const sl = slips.find((x) => x.id === id);
     // Sorting a shop's slip teaches Kip where that shop goes next time.
@@ -422,6 +426,9 @@ export default function Slips() {
       )}
       {editingSlip && (
         <Sheet open onClose={() => setEditing(null)} title={editingSlip.money === 'in' ? t('What was it?') : t('What was it for?')} sub={editingSlip.name || undefined}>
+          <View style={{ marginBottom: 14 }}>
+            <SpentSwitch kind={editingSlip.money === 'in' ? 'income' : 'spend'} onChange={(k) => setMoney(editingSlip.id, k === 'income' ? 'in' : 'out')} />
+          </View>
           <View style={styles.cats}>
             {(editingSlip.money === 'in' ? INCOME : [...SPEND, ...custom.map((x) => x.key)]).map((c) => {
               const on = editingSlip.category === c;
