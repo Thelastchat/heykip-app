@@ -1,10 +1,10 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Confetti } from '@/components/Confetti';
 import { Kip } from '@/components/Kip';
 import { BackButton, nth } from '@/components/setup/kit';
 import { Button } from '@/components/ui';
@@ -17,7 +17,6 @@ import { colors, fonts, glassA, inkA, themed } from '@/theme';
 import { GlowBackground } from '@/components/glow/GlowBackground';
 import { ICON3D, goalTypeIcon3D, type Icon3D } from '@/lib/icons3d';
 
-const CONFETTI = [colors.lime, colors.orange, colors.sky, colors.lavender, colors.pink, colors.sage];
 
 // Yay! The plan is ready — Kip celebrates, then the short version.
 export default function SetupCongrats() {
@@ -105,51 +104,6 @@ export default function SetupCongrats() {
   );
 }
 
-/** Brand-colour confetti falling once behind Kip. */
-function Confetti() {
-  const { width } = useWindowDimensions();
-  const pieces = useRef(
-    Array.from({ length: 22 }, (_, i) => ({
-      x: (i * 97) % width,
-      delay: (i % 7) * 90,
-      color: CONFETTI[i % CONFETTI.length],
-      round: i % 3 === 0,
-      turn: (i % 2 ? 1 : -1) * (180 + (i % 5) * 60),
-      fall: new Animated.Value(0),
-    })),
-  ).current;
-
-  useEffect(() => {
-    Animated.stagger(
-      30,
-      pieces.map((p) => Animated.timing(p.fall, { toValue: 1, duration: 1800 + p.delay * 4, delay: p.delay, easing: Easing.out(Easing.quad), useNativeDriver: true })),
-    ).start();
-  }, [pieces]);
-
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {pieces.map((p, i) => (
-        <Animated.View
-          key={i}
-          style={{
-            position: 'absolute',
-            left: p.x,
-            top: -20,
-            width: p.round ? 8 : 10,
-            height: p.round ? 8 : 18,
-            borderRadius: p.round ? 4 : 3,
-            backgroundColor: p.color,
-            opacity: p.fall.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, 1, 0.9] }),
-            transform: [
-              { translateY: p.fall.interpolate({ inputRange: [0, 1], outputRange: [0, 260 + (i % 4) * 60] }) },
-              { rotate: p.fall.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${p.turn}deg`] }) },
-            ],
-          }}
-        />
-      ))}
-    </View>
-  );
-}
 
 const styles = themed(() =>
   StyleSheet.create({
