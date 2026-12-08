@@ -170,7 +170,7 @@ export function kipContext(
 }
 
 /** What this build can show, so the server only uses kinds it knows (older builds send nothing). */
-const KIP_CAN = ['find', 'less_goal', 'next'];
+const KIP_CAN = ['find', 'less_goal', 'next', 'money'];
 
 export async function askKip(
   text: string,

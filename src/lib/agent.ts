@@ -15,7 +15,7 @@ import { BILL_TYPES, guessType, nextDue, yearlySetAside } from '@/lib/everymonth
 import { arrivals, splitOf, type GoalLite } from '@/lib/goals';
 import { period, periodKey } from '@/lib/home';
 import { getLang, t } from '@/lib/i18n';
-import { DB_CAT_NAME, type DbCat } from '@/lib/kip';
+import { DB_CAT_NAME, IN_CAT_NAME, type DbCat, type InCat } from '@/lib/kip';
 import { baht } from '@/lib/money';
 import { isoDay, monthYear, ordinal } from '@/lib/setup/plan';
 
@@ -32,14 +32,21 @@ export type AgentOp = {
   /** add_bill / set_due: the day of the month it's due (1–31). */
   day?: number;
 };
-export type FixOp = { ref: string; op: 'delete' | 'category' | 'amount'; category?: string; amount?: number };
-export type RecentTx = { ref: string; id: string; name: string; amount: number; category: DbCat; at: string };
+/** money: switch an item between spending (out) and money in (in), with its category on the new side. */
+export type FixOp = { ref: string; op: 'delete' | 'category' | 'amount' | 'money'; category?: string; amount?: number; money?: 'in' | 'out' };
+/** One logged item Kip can point at. money: out = spending, in = money in (its category is then an InCat). */
+export type RecentTx = { ref: string; id: string; name: string; amount: number; category: string; at: string; money: 'in' | 'out' };
 
 /** due: the main goal's new arrival date (YYYY-MM-DD, null = no date), when the change moves it. */
 export type ChangePlan = { next: MonthBudget; take: number; rows: ChangeRow[]; due?: { id: string; to: string | null } };
-export type FixPlan = { edits: { tx: RecentTx; op: FixOp['op']; category?: DbCat; amount?: number }[]; rows: ChangeRow[] };
+export type FixPlan = { edits: { tx: RecentTx; op: FixOp['op']; category?: string; amount?: number; money?: 'in' | 'out' }[]; rows: ChangeRow[] };
 
 const DB_CATS: DbCat[] = ['food', 'transport', 'shopping', 'fun', 'health_beauty', 'home_bills', 'travel', 'family_pets', 'giving', 'learning', 'installments', 'other'];
+const IN_CATS: InCat[] = ['pay', 'side_gigs', 'gifts', 'other'];
+/** A logged item's category, by the name the person sees ("Pay" for money in, "Food" for spending). */
+const catName = (money: 'in' | 'out', c?: string) => (money === 'in' ? IN_CAT_NAME[(IN_CATS.includes(c as InCat) ? c : 'other') as InCat] : (DB_CAT_NAME[c as DbCat] ?? DB_CAT_NAME.other));
+/** "Money in · Pay" / "Spending · Food" — which side an item is on, and where. */
+const side = (money: 'in' | 'out', c?: string) => `${money === 'in' ? t('Money in') : t('Spending')} · ${catName(money, c)}`;
 
 /** "18th" (Thai: วันที่ 18). */
 const nth = (n: number) => (getLang() === 'th' ? t('day {n}', { n }) : ordinal(n));
@@ -198,23 +205,32 @@ export function planFix(recent: RecentTx[], fixes: FixOp[]): FixPlan | null {
   for (const f of fixes) {
     const tx = recent.find((r) => r.ref === f.ref);
     if (!tx) return null;
+    const cats: string[] = tx.money === 'in' ? IN_CATS : DB_CATS;
     if (f.op === 'delete') edits.push({ tx, op: 'delete' });
     else if (f.op === 'category') {
-      if (!DB_CATS.includes(f.category as DbCat) || f.category === tx.category) return null;
-      edits.push({ tx, op: 'category', category: f.category as DbCat });
+      if (!cats.includes(f.category ?? '') || f.category === tx.category) return null;
+      edits.push({ tx, op: 'category', category: f.category });
     } else if (f.op === 'amount') {
       const amount = Math.round(Math.abs(Number(f.amount) || 0));
       if (amount <= 0 || amount === tx.amount) return null;
       edits.push({ tx, op: 'amount', amount });
+    } else if (f.op === 'money') {
+      // Spending ↔ money in (8 Dec: a ฿180 payment read as pay, and Kip couldn't turn it around).
+      const money = f.money === 'in' ? 'in' : 'out';
+      if (money === tx.money) return null;
+      const valid: string[] = money === 'in' ? IN_CATS : DB_CATS;
+      edits.push({ tx, op: 'money', money, category: valid.includes(f.category ?? '') ? f.category : 'other' });
     } else return null;
   }
   if (!edits.length) return null;
   const rows: ChangeRow[] = edits.map((e) =>
     e.op === 'delete'
-      ? { icon: null, title: e.tx.name, sub: DB_CAT_NAME[e.tx.category], from: baht(e.tx.amount), to: t('Deleted'), warn: true }
+      ? { icon: null, title: e.tx.name, sub: catName(e.tx.money, e.tx.category), from: baht(e.tx.amount), to: t('Deleted'), warn: true }
       : e.op === 'category'
-        ? { icon: null, title: e.tx.name, sub: baht(e.tx.amount), from: DB_CAT_NAME[e.tx.category], to: DB_CAT_NAME[e.category!] }
-        : { icon: null, title: e.tx.name, sub: DB_CAT_NAME[e.tx.category], from: baht(e.tx.amount), to: baht(e.amount!) },
+        ? { icon: null, title: e.tx.name, sub: baht(e.tx.amount), from: catName(e.tx.money, e.tx.category), to: catName(e.tx.money, e.category) }
+        : e.op === 'money'
+          ? { icon: null, title: e.tx.name, sub: baht(e.tx.amount), from: side(e.tx.money, e.tx.category), to: side(e.money!, e.category) }
+          : { icon: null, title: e.tx.name, sub: catName(e.tx.money, e.tx.category), from: baht(e.tx.amount), to: baht(e.amount!) },
   );
   return { edits, rows };
 }

@@ -325,17 +325,23 @@ export default function Talk() {
       .from('transactions')
       .select('id, amount, note, occurred_at, kind, categories(key)')
       .eq('user_id', session.user.id)
-      .eq('kind', 'spend')
+      .in('kind', ['spend', 'income'])
       .order('occurred_at', { ascending: false })
       .limit(20);
-    recent.current = (data ?? []).map((r, i) => ({
-      ref: `r${i + 1}`,
-      id: r.id as string,
-      name: (r.note as string | null) || DB_CAT_NAME[((r.categories as unknown as { key: string } | null)?.key ?? 'other') as DbCat] || '',
-      amount: Number(r.amount),
-      category: ((r.categories as unknown as { key: string } | null)?.key ?? 'other') as DbCat,
-      at: (r.occurred_at as string | null) ?? new Date().toISOString(),
-    }));
+    // Money in too (8 Dec), so Kip can turn an item read the wrong way round back into spending, or the reverse.
+    recent.current = (data ?? []).map((r, i) => {
+      const key = (r.categories as unknown as { key: string } | null)?.key ?? 'other';
+      const money: 'in' | 'out' = r.kind === 'income' ? 'in' : 'out';
+      return {
+        ref: `r${i + 1}`,
+        id: r.id as string,
+        name: (r.note as string | null) || (money === 'in' ? IN_CAT_NAME[key as InCat] : DB_CAT_NAME[key as DbCat]) || '',
+        amount: Number(r.amount),
+        category: key,
+        at: (r.occurred_at as string | null) ?? new Date().toISOString(),
+        money,
+      };
+    });
     return recent.current;
   }
 
@@ -345,7 +351,7 @@ export default function Talk() {
     const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
     for (const it of items) {
       const inChat = turns.some((x) => x.saved && !x.undone && (x.reply?.items ?? []).some((o) => same(o.name, it.name) && o.amount === it.amount && o.money === it.money));
-      const inRecent = !isIn(it) && rec.some((r) => new Date(r.at).toDateString() === today && r.amount === it.amount && same(r.name, it.name));
+      const inRecent = !isIn(it) && rec.some((r) => r.money === 'out' && new Date(r.at).toDateString() === today && r.amount === it.amount && same(r.name, it.name));
       if (inChat || inRecent) return it.name;
     }
     return null;
@@ -412,7 +418,7 @@ export default function Talk() {
       msg,
       kipContext(month, spent, goal ? { name: short, arrives } : null, first, {
         goalSaved: goal?.saved,
-        recent: rec.map((r) => ({ ref: r.ref, name: r.name, amount: r.amount, category: r.category, day: (r.at ?? '').slice(0, 10) })),
+        recent: rec.map((r) => ({ ref: r.ref, name: r.name, amount: r.amount, category: r.category, money: r.money, day: (r.at ?? '').slice(0, 10) })),
         // Step 3: due days, the last 3 months, what the detective found — so Kip answers from what the app knows.
         ...(month ? kipKnows(month, tx) : {}),
       }),
@@ -542,10 +548,15 @@ export default function Talk() {
           ? supabase.from('transactions').delete().eq('id', e.tx.id)
           : e.op === 'amount'
             ? supabase.from('transactions').update({ amount: e.amount }).eq('id', e.tx.id)
-            : supabase
-                .from('transactions')
-                .update({ category_id: ids[`spend:${e.category}`] ?? null })
-                .eq('id', e.tx.id);
+            : e.op === 'money'
+              ? supabase
+                  .from('transactions')
+                  .update({ kind: e.money === 'in' ? 'income' : 'spend', category_id: ids[`${e.money === 'in' ? 'income' : 'spend'}:${e.category}`] ?? null })
+                  .eq('id', e.tx.id)
+              : supabase
+                  .from('transactions')
+                  .update({ category_id: ids[`${e.tx.money === 'in' ? 'income' : 'spend'}:${e.category}`] ?? null })
+                  .eq('id', e.tx.id);
       const { error } = await q;
       if (error) return flash(t('Couldn’t save: {msg}', { msg: error.message }));
     }

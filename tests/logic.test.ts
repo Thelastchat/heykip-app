@@ -659,8 +659,9 @@ for (let n = 0; n < 2000; n++) {
   check('Agent: an unknown change is refused, never guessed', planChange(m, [lite], [{ op: 'transfer' as never, amount: 100 }]) === null, () => 0);
 
   const recent = [
-    { ref: 'r1', id: 'a', name: 'Coffee', amount: 55, category: 'food' as const, at: '2026-11-09T08:00:00Z' },
-    { ref: 'r2', id: 'b', name: 'Shopee', amount: 500, category: 'food' as const, at: '2026-11-08T08:00:00Z' },
+    { ref: 'r1', id: 'a', name: 'Coffee', amount: 55, category: 'food', at: '2026-11-09T08:00:00Z', money: 'out' as const },
+    { ref: 'r2', id: 'b', name: 'Shopee', amount: 500, category: 'food', at: '2026-11-08T08:00:00Z', money: 'out' as const },
+    { ref: 'r3', id: 'c', name: 'HOMEPRO', amount: 180, category: 'pay', at: '2026-12-07T11:12:00Z', money: 'in' as const },
   ];
   const fx = planFix(recent, [
     { ref: 'r1', op: 'delete' },
@@ -680,6 +681,17 @@ for (let n = 0; n < 2000; n++) {
       !!planFix(recent, [{ ref: 'r1', op: 'amount', amount: 65 }]),
     () => 0,
   );
+  // 8 Dec: a ฿180 payment was read as pay; "that 180 was spending" turns it around.
+  const flip = planFix(recent, [{ ref: 'r3', op: 'money', money: 'out', category: 'other' }]);
+  check(
+    'Agent fix: money in → spending, with its new category, shown before → after',
+    !!flip && flip.edits[0].op === 'money' && flip.edits[0].money === 'out' && flip.edits[0].category === 'other' && flip.rows.length === 1,
+    () => flip,
+  );
+  check('Agent fix: switching to the side it is already on is refused', planFix(recent, [{ ref: 'r1', op: 'money', money: 'out' }]) === null, () => 0);
+  const toIn = planFix(recent, [{ ref: 'r2', op: 'money', money: 'in', category: 'shopping' }]);
+  check('Agent fix: a category that doesn’t exist on the new side falls back to Other', !!toIn && toIn.edits[0].category === 'other', () => toIn);
+  check('Agent fix: money-in items only take money-in categories', planFix(recent, [{ ref: 'r3', op: 'category', category: 'food' }]) === null && !!planFix(recent, [{ ref: 'r3', op: 'category', category: 'side_gigs' }]), () => 0);
 }
 
 // ---------- plan bigger than pay (approved 30 Nov) ----------

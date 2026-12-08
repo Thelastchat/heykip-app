@@ -120,9 +120,14 @@ const tool = {
           type: 'object',
           properties: {
             ref: { type: 'string', description: 'the ref of the item in context.recent, e.g. "r3"' },
-            op: { type: 'string', enum: ['delete', 'category', 'amount'] },
-            category: { type: 'string', enum: CATS },
+            op: {
+              type: 'string',
+              enum: ['delete', 'category', 'amount', 'money'],
+              description: 'money = the item is on the wrong side: spending that was logged as money in, or the reverse ("that 180 was spending, not income") — set money to the side it should be on and category to its category there',
+            },
+            category: { type: 'string', enum: [...new Set([...CATS, ...IN_CATS])], description: 'for an item with money=in (and op=money to in): pay, side_gigs, gifts or other; otherwise a spending category' },
             amount: { type: 'number' },
+            money: { type: 'string', enum: ['out', 'in'], description: 'op=money: out = spending, in = money in' },
           },
           required: ['ref', 'op'],
         },
@@ -182,6 +187,13 @@ export async function think({ text, context, history, voice, key, can = [] }: { 
     }
     // Tappable follow-ups ("ถามต่อ") only for builds that show them, and never out loud (faster, and the voice screen has none).
     if (!can.includes('next') || voice) delete kipTool.input_schema.properties.next;
+    // Switching an item between spending and money in needs an app that loads money-in items and saves the switch.
+    if (!can.includes('money')) {
+      const F = kipTool.input_schema.properties.fixes.items.properties;
+      F.op.enum = F.op.enum.filter((k: string) => k !== 'money');
+      delete F.money;
+      F.category.enum = [...CATS];
+    }
     // Saving less for the goal (and the goal's date moving) needs an app that knows how to show and save it.
     if (!can.includes('less_goal')) {
       const O = kipTool.input_schema.properties.ops.items.properties.op;
