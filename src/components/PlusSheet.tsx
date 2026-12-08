@@ -7,8 +7,10 @@ import { Image } from 'expo-image';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Confetti } from '@/components/Confetti';
 import { Kip } from '@/components/Kip';
 import { Squish } from '@/components/glow/motion';
 import { planNow, useAuth } from '@/lib/auth';
@@ -214,21 +216,34 @@ export function PlusSheet({ open, onClose, onUnlocked, title, sub, children }: {
 
 /** Plus is on: Kip, what's open now, and one button to go use it. */
 function AllSet({ onStart }: { onStart: () => void }) {
+  // A real moment (ก้อย 8 Dec: "so boring"): confetti, Kip celebrating on a lime glow, the perks ticking in one by one.
+  const still = useReducedMotion();
   return (
     <>
+      {!still && (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderTopLeftRadius: 32, borderTopRightRadius: 32 }]}>
+          <Confetti count={26} drop={320} />
+        </View>
+      )}
       <View style={{ alignItems: 'center', gap: 10, paddingTop: 8 }}>
-        <Kip mood="happy" size={84} />
+        <View style={styles.glowWrap}>
+          <View style={styles.glow} />
+          <Kip mood="celebrate" size={112} />
+        </View>
+        <View style={styles.plusChip}>
+          <Text style={styles.plusChipText}>HeyKip Plus</Text>
+        </View>
         <Text style={[styles.title, { textAlign: 'center' }]}>{t('All set — you’re on Plus')}</Text>
         <Text style={[styles.sub, { textAlign: 'center' }]}>{t('Everything below is open now. Kip’s ready when you are.')}</Text>
       </View>
       <View style={styles.perks}>
-        {perks().map((p) => (
-          <View key={p} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        {perks().map((p, i) => (
+          <Animated.View key={p} entering={still ? undefined : FadeInDown.delay(350 + i * 120).springify()} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={styles.tick}>
               <Text style={{ fontFamily: fonts.bold, fontSize: 11, color: colors.onAccent }}>✓</Text>
             </View>
             <Text style={styles.perk}>{p}</Text>
-          </View>
+          </Animated.View>
         ))}
       </View>
       <Squish onPress={onStart} style={styles.cta} accessibilityRole="button" accessibilityLabel={t('Start using Plus')}>
@@ -345,6 +360,10 @@ export function GoalSlots({ first }: { first: string }) {
 
 const styles = themed(() =>
   StyleSheet.create({
+    glowWrap: { width: 150, height: 130, alignItems: 'center', justifyContent: 'center' },
+    glow: { position: 'absolute', width: 132, height: 132, borderRadius: 66, backgroundColor: colors.lime },
+    plusChip: { marginTop: -6, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.lime },
+    plusChipText: { fontFamily: fonts.medium, fontSize: 12, letterSpacing: 0.3, color: colors.onAccent },
     backdrop: { flex: 1, backgroundColor: blackA(0.4) },
     sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 32, borderTopRightRadius: 32, backgroundColor: colors.solid, paddingTop: 10, paddingHorizontal: 20, gap: 16 },
     grip: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: whiteA(0.2) },
