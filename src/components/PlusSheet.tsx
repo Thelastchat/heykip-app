@@ -39,10 +39,13 @@ export function PlusSheet({ open, onClose, onUnlocked, title, sub, children }: {
   const [pick, setPick] = useState<'yearly' | 'monthly'>('yearly');
   /** Plus just turned on: the sheet says so before it lets go (ก้อย 7 Dec: people should know they're all set). */
   const [done, setDone] = useState(false);
+  /** Paid, but Plus isn't on at the server yet. */
+  const [pending, setPending] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setDone(false);
+    setPending(false);
     let live = true;
     plusPlans().then((p) => live && setPlans(p));
     return () => {
@@ -63,9 +66,18 @@ export function PlusSheet({ open, onClose, onUnlocked, title, sub, children }: {
   async function finish(on: boolean) {
     setBusy(false);
     await refreshProfile();
-    if (!on) return setError(t('Payment done. Plus turns on in a moment — you can close this.'));
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    // Apple took the payment but the server hasn't said Plus yet (9 Dec: the sheet used to just sit there): still the
+    // happy screen, saying it switches on in a moment — and keep asking for another minute, then refresh the app.
+    setPending(!on);
     setDone(true);
+    if (!on)
+      waitForPlus(isPlusNow, 60).then((yes) => {
+        if (yes) {
+          setPending(false);
+          refreshProfile();
+        }
+      });
   }
 
   /** After "All set": closing in any way (button, backdrop, drag) goes on to the feature they opened Plus for. */
@@ -131,7 +143,7 @@ export function PlusSheet({ open, onClose, onUnlocked, title, sub, children }: {
       <Pressable style={styles.backdrop} onPress={close} accessibilityLabel={t('Close')} />
       <DragSheet onClose={close} style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
         <View style={styles.grip} />
-        {done ? <AllSet onStart={startUsing} /> : null}
+        {done ? <AllSet onStart={startUsing} pending={pending} /> : null}
         {done ? null : (
           <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -215,7 +227,7 @@ export function PlusSheet({ open, onClose, onUnlocked, title, sub, children }: {
 }
 
 /** Plus is on: Kip, what's open now, and one button to go use it. */
-function AllSet({ onStart }: { onStart: () => void }) {
+function AllSet({ onStart, pending }: { onStart: () => void; pending: boolean }) {
   // A real moment (ก้อย 8 Dec: "so boring"): confetti, Kip celebrating on a lime glow, the perks ticking in one by one.
   const still = useReducedMotion();
   return (
@@ -234,7 +246,9 @@ function AllSet({ onStart }: { onStart: () => void }) {
           <Text style={styles.plusChipText}>HeyKip Plus</Text>
         </View>
         <Text style={[styles.title, { textAlign: 'center' }]}>{t('All set — you’re on Plus')}</Text>
-        <Text style={[styles.sub, { textAlign: 'center' }]}>{t('Everything below is open now. Kip’s ready when you are.')}</Text>
+        <Text style={[styles.sub, { textAlign: 'center' }]}>
+          {pending ? t('Payment done. Everything below switches on in a few seconds.') : t('Everything below is open now. Kip’s ready when you are.')}
+        </Text>
       </View>
       <View style={styles.perks}>
         {perks().map((p, i) => (

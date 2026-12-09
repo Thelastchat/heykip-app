@@ -254,6 +254,11 @@ const th: Record<string, string> = {
   'Replaced by the one below.': 'ใช้อันล่างแทนแล้ว',
   // ---- Looking back (kind=find) ----
   'I couldn’t find it since {date}.': 'ตั้งแต่ {date} ยังไม่เจอเลย',
+  'Nothing logged on {days}.': '{days} ยังไม่มีรายการเลย',
+  '{days}: {total} spent on {count} things.': '{days} ใช้ไป {total} จาก {count} รายการ',
+  'The biggest was {name}, {amount}.': 'ก้อนใหญ่สุดคือ {name} {amount}',
+  '{days}: nothing spent.': '{days} ไม่มีรายจ่ายเลย',
+  'Money in: {total}.': 'เงินเข้า {total}',
   'If it’s paid but not logged yet, tell me how much and I’ll log it.': 'ถ้าจ่ายแล้วแต่ยังไม่ได้ลง บอกจำนวนมาได้เลย เดี๋ยว Kip ลงให้',
   'Last one was {date}: {name}, {amount}.': 'ล่าสุดวันที่ {date} — {name} {amount}',
   '{count} times since {date}, {total} in all.': 'ตั้งแต่ {date} มี {count} ครั้ง รวม {total}',

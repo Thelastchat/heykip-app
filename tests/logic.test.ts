@@ -29,7 +29,7 @@ import { spareNow, sweptIn, withSweep } from '../src/lib/sweep';
 import { needsRenew } from '../src/lib/bankTransfer';
 import { syncPlusBill } from '../src/lib/plusBill';
 import { PLUS_BILL } from '../src/lib/subscriptions';
-import { findAnswer, findRange, findRows, findWords } from '../src/lib/find';
+import { findAll, findAnswer, findRange, findRows, findWords } from '../src/lib/find';
 import { saidIn } from '../src/lib/saidIn';
 import { saidIn as kipSaidIn } from '../supabase/functions/kip/brain';
 import { getLang, inLang } from '../src/lib/i18n';
@@ -1539,6 +1539,14 @@ for (let n = 0; n < 2000; n++) {
   check('Find: asked in Thai, answered in Thai (whatever the app is set to)', /[\u0E00-\u0E7F]/.test(thAns) && /฿399/.test(thAns) && getLang() === before, () => thAns);
   const money = findRows(tx, [], { words: ['เงินเดือน', 'starbucks'] }, {}, now);
   check('Find: money in and money out never add up into one total', !/18,145/.test(findAnswer(money, { words: [] }, now)), () => findAnswer(money, { words: [] }, now));
+  // 9 Dec: "what did I spend last week?" — no words, just days: everything in them counts.
+  const wk = { words: [], from: '2026-11-24', to: '2026-11-27' };
+  const all = findRows(tx, [], wk, {}, now);
+  check('Find all: no words but days → every entry in those days (notes or not)', findAll(wk) && all.length === 3 && all.some((r) => r.amount === 70), () => all);
+  const allAns = findAnswer(all, wk, now);
+  check('Find all: spent and money in are told apart, with the biggest spend', /฿215 spent on 2 things/.test(allAns) && /Starbucks/.test(allAns) && /Money in: ฿18,000/.test(allAns), () => allAns);
+  check('Find all: no words and no days stays empty (never "everything in 90 days")', !findAll({ words: [] }) && findRows(tx, [], { words: [] }, {}, now).length === 0, () => 0);
+  check('Find all: an empty day says so', /Nothing logged/.test(findAnswer([], { words: [], from: '2026-11-20', to: '2026-11-20' }, now)), () => findAnswer([], { words: [], from: '2026-11-20', to: '2026-11-20' }, now));
 
   // Which language they wrote in (28 Nov: Kip sometimes answered in the other language).
   const said: [string, 'Thai' | 'English', string?][] = [

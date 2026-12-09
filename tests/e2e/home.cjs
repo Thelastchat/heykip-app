@@ -811,7 +811,12 @@ module.exports = async function homeTests(browser) {
     const { db } = person({ payday: dayAgo(15), spends: Array.from({ length: 10 }, (_, i) => ['food', 60, i + 1, 'Coffee']) });
     const page = await open(browser, { db });
     await bell(page);
-    await check(page, 'No card when nothing needs a decision', !/Kip noticed/.test(await screenText(page)) && (await page.getByRole('button', { name: /^Kip says:/ }).count()) > 0, () => '');
+    // On Monday and Tuesday the weekly sweep offers what's spare so far (lib/notice.ts) — that card is expected then,
+    // and only that one (9 Dec: this check failed every Monday/Tuesday).
+    const txt = await screenText(page);
+    const sweepDay = [1, 2].includes(new Date().getDay());
+    const noticed = /Kip noticed/.test(txt);
+    await check(page, 'No card when nothing needs a decision', (!noticed || (sweepDay && /spare so far/.test(txt))) && (await page.getByRole('button', { name: /^Kip says:/ }).count()) > 0, () => txt.slice(0, 400));
     await page.close();
   });
 

@@ -50,11 +50,18 @@ const TYPE_WORDS: Record<string, string[]> = {
  * Everything that matches, newest first: logged money (notes, as typed or as printed on a bank slip) and bills ticked
  * paid. A ticked bill that also has a logged payment of the same amount within a day shows once.
  */
+/**
+ * "What did I spend last week?" (9 Dec): no particular thing, just days. Kip sends no words and the days, and every
+ * entry in those days counts. Without days it stays empty — "everything in the last 90 days" is never a guess.
+ */
+export const findAll = (q: FindQuery) => !findWords(q).length && isDay(q.from);
+
 export function findRows(tx: Tx[], paid: PaidEntry[], q: FindQuery, types: Record<string, string> = {}, now = new Date()): FoundRow[] {
   const words = findWords(q);
-  if (!words.length) return [];
+  const all = findAll(q);
+  if (!words.length && !all) return [];
   const { from, to } = findRange(q, now);
-  const hit = (...names: (string | null | undefined)[]) => names.some((n) => !!n && words.some((w) => squash(n).includes(w)));
+  const hit = (...names: (string | null | undefined)[]) => all || names.some((n) => !!n && words.some((w) => squash(n).includes(w)));
   const logged: FoundRow[] = [];
   for (const r of tx) {
     const on = dayOf(new Date(r.occurred_at));
@@ -80,7 +87,8 @@ export function findDay(on: string, now = new Date()) {
 
 /** Kip's answer, from the rows alone: the latest one, and how many and how much when there's more than one. */
 export function findAnswer(rows: FoundRow[], q: FindQuery, now = new Date()): string {
-  const { from } = findRange(q, now);
+  const { from, to } = findRange(q, now);
+  if (findAll(q)) return allAnswer(rows, from, to, now);
   const since = findDay(from, now);
   if (!rows.length) return `${t('I couldn’t find it since {date}.', { date: since })} ${t('If it’s paid but not logged yet, tell me how much and I’ll log it.')}`;
   const last = rows[0];
@@ -90,4 +98,21 @@ export function findAnswer(rows: FoundRow[], q: FindQuery, now = new Date()): st
   if (same.length === 1) return line;
   const total = same.reduce((a, r) => a + r.amount, 0);
   return `${line} ${t('{count} times since {date}, {total} in all.', { count: same.length, date: since, total: baht(total) })}`;
+}
+
+/** Everything in some days: how much went out (and on how many things), the biggest one, and any money in. */
+function allAnswer(rows: FoundRow[], from: string, to: string, now: Date): string {
+  const days = from === to ? findDay(from, now) : `${findDay(from, now)}–${findDay(to, now)}`;
+  const out = rows.filter((r) => r.money === 'out');
+  const inn = rows.filter((r) => r.money === 'in');
+  if (!rows.length) return t('Nothing logged on {days}.', { days });
+  const parts: string[] = [];
+  if (out.length) {
+    const total = out.reduce((a, r) => a + r.amount, 0);
+    const big = out.reduce((a, r) => (r.amount > a.amount ? r : a), out[0]);
+    parts.push(t('{days}: {total} spent on {count} things.', { days, total: baht(total), count: out.length }));
+    if (out.length > 1) parts.push(t('The biggest was {name}, {amount}.', { name: big.name, amount: baht(big.amount) }));
+  } else parts.push(t('{days}: nothing spent.', { days }));
+  if (inn.length) parts.push(t('Money in: {total}.', { total: baht(inn.reduce((a, r) => a + r.amount, 0)) }));
+  return parts.join(' ');
 }

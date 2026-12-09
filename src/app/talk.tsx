@@ -382,16 +382,20 @@ export default function Talk() {
     const { data, error } = session
       ? await supabase
           .from('transactions')
-          .select('note, amount, occurred_at, kind')
+          .select('note, amount, occurred_at, kind, categories(key)')
           .eq('user_id', session.user.id)
           .gte('occurred_at', start)
           .lt('occurred_at', end)
-          .not('note', 'is', null)
           .order('occurred_at', { ascending: false })
           .limit(1000)
       : { data: null, error: true };
+    // An entry without a note goes by its category ("Food"), so "everything last week" names every one.
+    const named = (data ?? []).map((r) => {
+      const key = (r.categories as unknown as { key: string } | null)?.key ?? 'other';
+      return { ...r, note: (r.note as string | null) || (r.kind === 'income' ? IN_CAT_NAME[key as InCat] : DB_CAT_NAME[key as DbCat]) || null };
+    });
     // Offline: what Home already has (about the last 4 months) is still worth searching.
-    const rows = (error ? null : data) ?? tx;
+    const rows = (error ? null : named) ?? tx;
     const types = Object.fromEntries((month?.bills.items ?? []).map((b) => [`item:${b.name}`, typeOf(b)]));
     const found = findRows(rows as never, month?.paidLog ?? [], q, types);
     // In the language they asked in (a Thai question gets a Thai answer even with the app in English).
