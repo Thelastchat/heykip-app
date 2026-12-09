@@ -245,6 +245,11 @@ export async function think({ text, context, history, voice, key, can = [] }: { 
           ]
         : []),
       ...(can.includes('find') ? ['Looking things up: context.recent is only the latest few items. For anything further back than context.recent, use kind=find (never for today or yesterday — those are in context.recent); the app searches everything they logged and answers with the real dates and amounts, so your reply is one short line ("เดี๋ยวหาให้นะ" / "Let me look"). Never guess a date or an amount you were not given.'] : []),
+      ...(can.includes('findall')
+        ? [
+            'Money over some days with no particular thing ("what did I spend last week", "วันที่ 1 ธ.ค. ใช้อะไรไปบ้าง", "เดือนที่แล้วได้เงินเท่าไหร่"): if every one of those days is in context.recent, answer from it; otherwise use kind=find with words EMPTY ([]) and from/to set to those days — the app lists everything logged in them and answers with the totals.',
+          ]
+        : []),
       'Only mention budget categories that are in context.categories (their real ones), never others.',
       CAT_NAMES,
       'Thai hints: ข้าว/อาหาร/ชา/กาแฟ → food, วิน/แกร็บ/BTS/รถ → transport, เสื้อ/ช้อปปี้/ลาซาด้า → shopping, หนัง/ปาร์ตี้/เกม → fun. ได้เงิน/เงินเข้า/เงินเดือนออก/รับงาน → money in.',
